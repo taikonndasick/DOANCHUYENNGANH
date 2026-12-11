@@ -1,0 +1,32 @@
+@model QuanLyKTX.Models.ResidenceContract
+@{ Layout = null; }
+<!doctype html>
+<html lang="vi">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Hợp đồng cư trú @Model.ContractNumber</title>
+    <style>
+        body { font: 16px/1.6 Georgia, serif; max-width: 48rem; margin: 3rem auto; padding: 0 1rem; }
+        h1 { text-align: center; }
+        dl { display: grid; grid-template-columns: 14rem 1fr; gap: .6rem; }
+        dt { font-weight: bold; }
+        @@media print { button { display: none; } body { margin: 1rem auto; } }
+    </style>
+</head>
+<body>
+    <button type="button" onclick="window.print()">In hoặc lưu PDF</button>
+    <h1>Thông tin hợp đồng cư trú KTX</h1>
+    <dl>
+        <dt>Số hợp đồng</dt><dd>@Model.ContractNumber</dd>
+        <dt>Sinh viên</dt><dd>@Model.ResidentProfile?.FullName</dd>
+        <dt>Mã sinh viên</dt><dd>@Model.ResidentProfile?.StudentCode</dd>
+        <dt>Phòng</dt><dd>@Model.Apartment?.ApartmentCode</dd>
+        <dt>Giường</dt><dd>@(Model.Giuong?.SoGiuong ?? "Chưa phân giường")</dd>
+        <dt>Kỳ lưu trú</dt><dd>@Model.StartDate.ToString("dd/MM/yyyy") – @Model.EndDate.ToString("dd/MM/yyyy")</dd>
+        <dt>Giá mỗi tháng</dt><dd>@Model.MonthlyPrice.ToString("N0") đ</dd>
+        <dt>Đặt cọc</dt><dd>@Model.Deposit.ToString("N0") đ</dd>
+        <dt>Thời điểm ký</dt><dd>@(Model.SignedAt?.ToString("dd/MM/yyyy HH:mm") ?? "Chưa ký")</dd>
+    </dl>
+</body>
+</html>

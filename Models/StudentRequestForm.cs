@@ -13,6 +13,16 @@ namespace QuanLyKTX.Models
         [ForeignKey(nameof(ResidentProfileId))]
         public ResidentProfile? ResidentProfile { get; set; }
 
+        public int? RequestedRoomCapacity { get; set; }
+        public int? RegistrationPeriodId { get; set; }
+        public RegistrationPeriod? RegistrationPeriod { get; set; }
+        public int? RenewalContractId { get; set; }
+        public ResidenceContract? RenewalContract { get; set; }
+        public int? RoomAssetId { get; set; }
+        public RoomAsset? RoomAsset { get; set; }
+        public int? MaGiuongDich { get; set; }
+        public Giuong? GiuongDich { get; set; }
+
         [Required]
         [Display(Name = "Loại biểu mẫu")]
         public string FormType { get; set; } = "Khác";

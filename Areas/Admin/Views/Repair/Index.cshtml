@@ -1,0 +1,44 @@
+@model IReadOnlyList<QuanLyKTX.Models.RepairWorkOrder>
+@{
+    ViewData["Title"] = "Công việc sửa chữa";
+    Layout = "_AdminLayout";
+    var staff = (IEnumerable<Microsoft.AspNetCore.Identity.IdentityUser>)ViewBag.Technicians;
+    var requests = (IEnumerable<QuanLyKTX.Models.StudentRequestForm>)ViewBag.Requests;
+    var selected = ViewBag.RequestId as int?;
+}
+<h1 class="h3">Công việc sửa chữa</h1>
+@if (TempData["RepairError"] is string error) { <p role="alert" class="text-danger">@error</p> }
+<details class="mb-3"><summary>Tạo tài khoản kỹ thuật</summary>
+    <form asp-action="CreateTechnician" method="post" class="d-flex flex-wrap gap-2">
+        <input name="username" class="form-control w-auto" autocomplete="off" aria-label="Tên đăng nhập" placeholder="Tên đăng nhập" required />
+        <input name="password" class="form-control w-auto" type="password" autocomplete="new-password" aria-label="Mật khẩu" placeholder="Mật khẩu" required />
+        <button class="btn btn-outline-primary">Tạo tài khoản</button>
+    </form>
+</details>
+<form asp-action="Assign" method="post" class="row g-2 mb-3">
+    <div class="col-md"><label for="requestId">Đơn báo hỏng</label><select id="requestId" name="requestId" class="form-select">
+        @foreach (var request in requests) { <option value="@request.Id" selected="@(request.Id == selected)">#@request.Id · @request.Title · @request.RoomAsset?.Name</option> }
+    </select></div>
+    <div class="col-md"><label for="technicianId">Nhân viên</label><select id="technicianId" name="technicianId" class="form-select">
+        @foreach (var tech in staff) { <option value="@tech.Id">@tech.UserName</option> }
+    </select></div>
+    <div class="col-md"><label for="specialty">Chuyên môn</label><select id="specialty" name="specialty" class="form-select">
+        <option>Điện</option><option>Nước</option><option>Mộc</option><option>Khác</option>
+    </select></div>
+    <div class="col-md align-self-end"><button class="btn btn-primary">Giao việc</button></div>
+</form>
+@foreach (var work in Model)
+{
+    <article class="card p-3 mb-2">
+        <strong>@work.StudentRequestForm?.Title · @work.Specialty · @work.Status</strong>
+        <p>@work.WorkNote</p>
+        @if (work.Status == "Hoàn thành")
+        {
+            <form asp-action="Close" method="post">
+                <input type="hidden" name="id" value="@work.Id" />
+                <button class="btn btn-success btn-sm">Đóng công việc</button>
+            </form>
+        }
+    </article>
+}
+<a asp-controller="FormRequest" asp-action="Index">Về danh sách đơn</a>

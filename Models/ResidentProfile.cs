@@ -19,8 +19,14 @@ namespace QuanLyKTX.Models
         public string FullName { get; set; } = string.Empty;
 
         [Display(Name = "Mã số sinh viên")]
-        [RegularExpression(@"^\d{10}$", ErrorMessage = "Mã số sinh viên phải gồm đúng 10 chữ số.")]
+        [RegularExpression(@"^[0-9]{10}$", ErrorMessage = "Mã số sinh viên phải gồm đúng 10 chữ số.")]
         public string? StudentCode { get; set; }
+
+        [NotMapped]
+        public int? AcademicYear => Services.StudentAcademicYear.Calculate(StudentCode, Services.StudentAcademicYear.Today);
+
+        [NotMapped]
+        public string AcademicYearLabel => AcademicYear is int year ? $"Sinh viên năm {year}" : "Chưa xác định năm học";
 
         [Display(Name = "Ngày sinh")]
         public DateTime? DateOfBirth { get; set; }
@@ -32,7 +38,7 @@ namespace QuanLyKTX.Models
         public string? NationalId { get; set; }
 
         [Display(Name = "Số điện thoại")]
-        [RegularExpression(@"^0\d{9}$", ErrorMessage = "Số điện thoại phải gồm đúng 10 chữ số và bắt đầu bằng số 0.")]
+        [RegularExpression(@"^0[0-9]{9}$", ErrorMessage = "Số điện thoại phải gồm đúng 10 chữ số và bắt đầu bằng số 0.")]
         public string? PhoneNumber { get; set; }
 
         [EmailAddress(ErrorMessage = "Email không hợp lệ")]

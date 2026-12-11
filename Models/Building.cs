@@ -1,4 +1,4 @@
-﻿using System.ComponentModel.DataAnnotations;
+using System.ComponentModel.DataAnnotations;
 
 namespace QuanLyKTX.Models
 {
@@ -17,6 +17,9 @@ namespace QuanLyKTX.Models
 
 		[Display(Name = "Địa chỉ")]
 		public string? Address { get; set; }
+
+		[Display(Name = "Giới tính được bố trí")]
+		public string? AllowedGender { get; set; }
 
 		[Display(Name = "Số tầng")]
 		public int? TotalFloors { get; set; }

@@ -1,4 +1,4 @@
-﻿using System.ComponentModel.DataAnnotations;
+using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
 
 namespace QuanLyKTX.Models
@@ -18,6 +18,11 @@ namespace QuanLyKTX.Models
 		[Display(Name = "Mã phòng")]
 		public string ApartmentCode { get; set; } = string.Empty;
 
+		public int? RoomTypeCapacity { get; set; }
+
+		[ForeignKey(nameof(RoomTypeCapacity))]
+		public RoomType? RoomType { get; set; }
+
 		[Required(ErrorMessage = "Vui lòng nhập loại phòng")]
 		[Display(Name = "Loại phòng")]
 		public string ApartmentType { get; set; } = string.Empty;
@@ -28,6 +33,7 @@ namespace QuanLyKTX.Models
 		[Display(Name = "Số lượng hiện tại")]
 		public int CurrentOccupancy { get; set; } = 0;
 
+		[Range(1, int.MaxValue, ErrorMessage = "Sức chứa phải lớn hơn 0")]
 		[Display(Name = "Số lượng tối đa")]
 		public int MaxOccupancy { get; set; } = 4;
 

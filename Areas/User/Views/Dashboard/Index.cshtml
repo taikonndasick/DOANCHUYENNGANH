@@ -1,4 +1,4 @@
-﻿@using QuanLyKTX.Models
+@using QuanLyKTX.Models
 @model dynamic
 
 @{
@@ -117,14 +117,20 @@
 <div class="container">
     <div class="welcome-banner d-flex justify-content-between align-items-center">
         <div>
-            <h2 class="fw-bold mb-2">Xin chào, @(ViewBag.FullName ?? "sinh viên")! 👋</h2>
-            <p class="mb-0 opacity-75">Chúc bạn một ngày tốt lành tại hệ thống KTX HUTECH.</p>
+            <span class="portal-eyebrow text-white-50">Cổng thông tin sinh viên</span>
+            <h2 class="fw-bold mb-2">Xin chào, @(ViewBag.FullName ?? "sinh viên")!</h2>
+            <p class="mb-0 opacity-75">Phòng ở, khoản thu và các yêu cầu của bạn, tất cả trong một nơi.</p>
         </div>
         <div class="d-none d-md-block">
             <i class="bi bi-buildings" style="font-size: 4rem; opacity: 0.2;"></i>
         </div>
     </div>
 
+    <div class="portal-shortcuts">
+        <a class="portal-shortcut" asp-area="" asp-controller="DormAssistant" asp-action="Index"><i class="bi bi-stars" aria-hidden="true"></i><span><strong>Hỏi trợ lý KTX</strong><small>Tìm câu trả lời và đúng thủ tục cần làm</small></span></a>
+        <a class="portal-shortcut" asp-area="" asp-controller="DormAssistant" asp-action="Guides"><i class="bi bi-journal-text" aria-hidden="true"></i><span><strong>Hướng dẫn và biểu mẫu</strong><small>Thực hiện từng bước, kiểm tra trước khi gửi</small></span></a>
+        <a class="portal-shortcut" asp-area="" asp-controller="Absence" asp-action="Index"><i class="bi bi-arrow-left-right" aria-hidden="true"></i><span><strong>Ra vào và tạm vắng</strong><small>Đăng ký về trễ, ra sớm hoặc vắng qua đêm</small></span></a>
+    </div>
     <div class="row g-4">
         <div class="col-lg-8">
             <div class="row g-4">
@@ -156,71 +162,34 @@
                 </div>
             </div>
 
-            <h5 class="fw-bold mt-5 mb-4 text-dark">Sự kiện sắp tới</h5>
-
+            <h5 class="fw-bold mt-5 mb-4 text-dark">Thủ tục thường dùng</h5>
             <div class="row g-3">
                 <div class="col-md-6">
-                    <div class="event-card shadow-sm">
-                        <div class="event-date-box">
-                            <span class="day">15</span>
-                            <span class="month">Tháng 04</span>
-                        </div>
-                        <div>
-                            <h6 class="fw-bold mb-1 text-dark">Sinh hoạt nội trú định kỳ</h6>
-                            <p class="text-muted small mb-0">
-                                <i class="bi bi-geo-alt me-1"></i>Sảnh sinh hoạt chung
-                            </p>
-                        </div>
-                    </div>
+                    <a class="event-card shadow-sm" asp-area="User" asp-controller="Profile" asp-action="Transfer">
+                        <span class="event-date-box" aria-hidden="true"><i class="bi bi-arrow-left-right fs-4"></i></span>
+                        <div><h6 class="fw-bold mb-1 text-dark">Chuyển phòng</h6><p class="text-muted small mb-0">Xem điều kiện và gửi nguyện vọng</p></div>
+                    </a>
                 </div>
-
                 <div class="col-md-6">
-                    <div class="event-card shadow-sm">
-                        <div class="event-date-box" style="color: #e11d48; background: #fff1f2;">
-                            <span class="day">20</span>
-                            <span class="month">Tháng 04</span>
-                        </div>
-                        <div>
-                            <h6 class="fw-bold mb-1 text-dark">Vệ sinh và khử khuẩn khu vực KTX</h6>
-                            <p class="text-muted small mb-0">
-                                <i class="bi bi-clock me-1"></i>08:00 - 17:00
-                            </p>
-                        </div>
-                    </div>
+                    <a class="event-card shadow-sm" asp-area="User" asp-controller="Profile" asp-action="Renew">
+                        <span class="event-date-box" aria-hidden="true"><i class="bi bi-calendar-check fs-4"></i></span>
+                        <div><h6 class="fw-bold mb-1 text-dark">Gia hạn cư trú</h6><p class="text-muted small mb-0">Đăng ký tiếp tục ở ký túc xá</p></div>
+                    </a>
                 </div>
-
                 <div class="col-md-6">
-                    <div class="event-card shadow-sm">
-                        <div class="event-date-box" style="color: #10b981; background: #ecfdf5;">
-                            <span class="day">01</span>
-                            <span class="month">Tháng 05</span>
-                        </div>
-                        <div>
-                            <h6 class="fw-bold mb-1 text-dark">Hoạt động sinh viên KTX</h6>
-                            <p class="text-muted small mb-0">
-                                <i class="bi bi-geo-alt me-1"></i>Khu vực sinh hoạt chung
-                            </p>
-                        </div>
-                    </div>
+                    <a class="event-card shadow-sm" asp-area="User" asp-controller="Form" asp-action="Create" asp-route-type="Sửa chữa">
+                        <span class="event-date-box" aria-hidden="true"><i class="bi bi-tools fs-4"></i></span>
+                        <div><h6 class="fw-bold mb-1 text-dark">Báo hỏng và sửa chữa</h6><p class="text-muted small mb-0">Gửi thông tin thiết bị cần hỗ trợ</p></div>
+                    </a>
                 </div>
-
                 <div class="col-md-6">
-                    <div class="event-card shadow-sm">
-                        <div class="event-date-box">
-                            <span class="day">10</span>
-                            <span class="month">Tháng 05</span>
-                        </div>
-                        <div>
-                            <h6 class="fw-bold mb-1 text-dark">Kiểm tra PCCC phòng ở</h6>
-                            <p class="text-muted small mb-0">
-                                <i class="bi bi-shield-check me-1"></i>Toàn bộ khu KTX
-                            </p>
-                        </div>
-                    </div>
+                    <a class="event-card shadow-sm" asp-area="User" asp-controller="Request" asp-action="Checkout">
+                        <span class="event-date-box" aria-hidden="true"><i class="bi bi-box-arrow-right fs-4"></i></span>
+                        <div><h6 class="fw-bold mb-1 text-dark">Trả phòng</h6><p class="text-muted small mb-0">Gửi yêu cầu và theo dõi xử lý</p></div>
+                    </a>
                 </div>
             </div>
         </div>
-
         <div class="col-lg-4">
             <div class="card border-0 shadow-sm rounded-4 h-100 border border-light">
                 <div class="card-header bg-white border-0 py-3 d-flex justify-content-between align-items-center">

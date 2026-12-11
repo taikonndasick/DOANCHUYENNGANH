@@ -1,0 +1,40 @@
+@model IReadOnlyList<QuanLyKTX.Areas.Admin.Controllers.DisciplineController.RecordRow>
+@{
+    ViewData["Title"] = "Điểm rèn luyện KTX";
+    Layout = "_AdminLayout";
+    var categories = (IReadOnlyDictionary<string, int>)ViewBag.Categories;
+}
+<h1 class="h3">Điểm rèn luyện KTX</h1>
+<a asp-area="" asp-controller="DisciplineExplanation" asp-action="Index">Xem và duyệt bản kiểm điểm</a>
+@if (TempData["DisciplineError"] is string error) { <p class="text-danger" role="alert">@error</p> }
+<form asp-action="Add" method="post" enctype="multipart/form-data" class="row g-2 mb-3">
+    <div class="col-md-4"><label for="contractId">Sinh viên</label><select id="contractId" name="contractId" asp-items="ViewBag.Contracts" class="form-select" required></select></div>
+    <div class="col-md-4"><label for="category">Vi phạm hoặc khen thưởng</label><select id="category" name="category" class="form-select">
+        @foreach (var category in categories) { <option value="@category.Key">@category.Key (@category.Value điểm)</option> }
+    </select></div>
+    <div class="col-md-4"><label for="date">Ngày xảy ra</label><input id="date" name="date" type="date" class="form-control" required /></div>
+    <div class="col-md-4"><label for="fine">Phí phạt</label><input id="fine" name="fine" type="number" min="0" step=".01" value="0" class="form-control" /></div>
+    <div class="col-md-8"><label for="photo">Ảnh minh chứng</label><input id="photo" name="photo" type="file" accept="image/png,image/jpeg" class="form-control" /></div>
+    <div class="col-12"><label for="note">Ghi chú</label><textarea id="note" name="note" class="form-control"></textarea></div>
+    <div><label><input type="checkbox" name="requiresExplanation" value="true" /> Yêu cầu sinh viên viết kiểm điểm</label></div>
+    <div><button class="btn btn-primary">Ghi nhận</button></div>
+</form>
+<table class="table">
+    <thead><tr><th>Sinh viên</th><th>Kỳ từ</th><th>Điểm</th><th>Xếp loại</th><th>Biên bản</th></tr></thead>
+    <tbody>
+        @foreach (var group in Model.GroupBy(x => (x.StudentId, x.Student, x.TermStart)))
+        {
+            var score = 100 + group.Sum(x => x.Points);
+            var rating = score >= 90 ? "Xuất sắc" : score >= 80 ? "Tốt" : score >= 65 ? "Khá" : score >= 50 ? "Trung bình" : "Kém";
+            <tr>
+                <td>@group.Key.Student</td><td>@group.Key.TermStart.ToString("dd/MM/yyyy")</td><td>@score</td><td>@rating</td>
+                <td>@foreach (var row in group)
+                {
+                    <div>@row.Date.ToString("dd/MM/yyyy") · @row.Category (@row.Points) · @row.Note
+                        @if (row.HasEvidence) { <a asp-action="Photo" asp-route-id="@row.Id">Minh chứng</a> }
+                    </div>
+                }</td>
+            </tr>
+        }
+    </tbody>
+</table>

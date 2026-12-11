@@ -1,0 +1,24 @@
+@model IReadOnlyList<QuanLyKTX.Areas.Admin.Controllers.UtilityController.AlertRow>
+@{
+    ViewData["Title"] = "Cảnh báo điện nước";
+    Layout = "_AdminLayout";
+}
+<h1 class="h3">Cảnh báo tiêu thụ điện nước</h1>
+@if (TempData["AlertError"] is string error) { <p class="text-danger" role="alert">@error</p> }
+<form asp-action="Alerts" method="post" class="mb-3">
+    <label for="threshold">Mức tăng so với kỳ trước (%)</label>
+    <input id="threshold" name="threshold" type="number" min="0.01" max="10000" step=".01" value="@ViewBag.Threshold" class="form-control w-auto" />
+    <div class="form-text">Để trống để tắt cảnh báo tự động. Phòng cần có hai kỳ liên tiếp để so sánh.</div>
+    <button class="btn btn-primary mt-2">Lưu ngưỡng</button>
+</form>
+<table class="table">
+    <thead><tr><th>Phòng</th><th>Kỳ</th><th>Chỉ số tiêu thụ</th><th>Kỳ trước</th><th>Kỳ này</th><th>Ngưỡng</th></tr></thead>
+    <tbody>
+        @foreach (var alert in Model)
+        {
+            <tr><td>@alert.Room</td><td>@alert.Period.ToString("MM/yyyy")</td><td>@(alert.Utility == "Electricity" ? "Điện (kWh)" : "Nước (m³)")</td>
+                <td>@alert.Previous</td><td>@alert.Current</td><td>@alert.Threshold%</td></tr>
+        }
+    </tbody>
+</table>
+<a asp-action="Index">Về điện nước</a>

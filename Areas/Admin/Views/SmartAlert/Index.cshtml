@@ -1,0 +1,52 @@
+@model IReadOnlyList<QuanLyKTX.Models.CanhBaoThongMinh>
+@{
+    ViewData["Title"] = "Cảnh báo thông minh";
+    Layout = User.IsInRole("Admin") ? "_AdminLayout" : "_Layout";
+    var selectedStatus = ViewBag.Status as string;
+    var increasePercent = ViewBag.IncreasePercent as decimal?;
+}
+<header class="portal-heading"><div><span class="portal-eyebrow">Theo dõi và chủ động xử lý</span><h1>Cảnh báo thông minh</h1><p>Những dấu hiệu cần kiểm tra từ dữ liệu vận hành. Cảnh báo cần được xác minh trước khi kết luận nguyên nhân.</p></div></header>
+<div class="row g-3 mb-4">
+    <div class="col-md-6"><div class="card p-3 h-100"><h2 class="h6 fw-bold">Điện nước tăng bất thường</h2>
+        @if (increasePercent is decimal threshold)
+        { <p class="mb-0">So sánh sản lượng hai kỳ liên tiếp; phát cảnh báo khi kỳ sau tăng từ @threshold.ToString("0.##")% so với kỳ trước có tiêu thụ lớn hơn 0.</p> }
+        else { <p class="mb-0">Cảnh báo điện nước đang tắt. Cần cấu hình ngưỡng tăng để bật chức năng này.</p> }
+        @if (User.IsInRole("Admin")) { <a asp-controller="Utility" asp-action="Alerts" class="mt-2">Xem và cấu hình ngưỡng điện nước</a> }
+    </div></div>
+    <div class="col-md-6"><div class="card p-3 h-100"><h2 class="h6 fw-bold">Hóa đơn quá hạn từ 7 ngày</h2>
+        <p class="mb-0">Hệ thống kiểm tra định kỳ các hóa đơn chưa thanh toán. Quản lý có thể gửi nhắc thanh toán và đánh dấu cảnh báo đã xử lý.</p>
+    </div></div>
+</div>
+<div class="d-flex gap-2 mb-3">
+    <a asp-action="Index" asp-route-status="ChuaXuLy" class="btn @(selectedStatus == "ChuaXuLy" ? "btn-primary" : "btn-outline-primary")">Chưa xử lý</a>
+    <a asp-action="Index" asp-route-status="" class="btn @(string.IsNullOrEmpty(selectedStatus) ? "btn-primary" : "btn-outline-primary")">Tất cả</a>
+</div>
+@if (Model.Count == 0)
+{
+    <div class="card p-4 text-center" role="status">
+        <i class="bi bi-shield-check text-success fs-2"></i>
+        <h2 class="h5 mt-2">@(selectedStatus == "ChuaXuLy" ? "Không có cảnh báo chưa xử lý" : "Chưa có cảnh báo phù hợp")</h2>
+        <p class="text-muted mb-0">Cảnh báo chỉ xuất hiện khi dữ liệu đạt điều kiện phát hiện. Với điện nước, cần hai kỳ liên tiếp; với công nợ, cần hóa đơn chưa thanh toán đã quá hạn từ 7 ngày.</p>
+    </div>
+}
+@foreach (var alert in Model)
+{
+    <div class="card p-3 mb-2"><h2 class="h5">@alert.TieuDe · @alert.MucDo</h2>
+        <p>@alert.NoiDung</p><p>Đề xuất: @alert.DeXuatXuLy</p><p>@(alert.TrangThai == "ChuaXuLy" ? "Chưa xử lý" : alert.TrangThai == "DaXuLy" ? "Đã xử lý" : alert.TrangThai)</p>
+        @if (alert.TrangThai == "ChuaXuLy")
+        {
+            <form asp-action="Resolve" method="post"><input type="hidden" name="id" value="@alert.MaCanhBao" /><button class="btn btn-success">Đánh dấu đã xử lý</button></form>
+            @if (alert.LoaiDoiTuong == "HoaDon")
+            { <form asp-action="Remind" method="post" class="mt-2"><input type="hidden" name="id" value="@alert.MaCanhBao" /><button class="btn btn-outline-primary">Gửi nhắc thanh toán</button></form> }
+            @if (alert.LoaiDoiTuong == "ChiSoDienNuoc" && User.IsInRole("Admin"))
+            {
+                <form asp-action="Assign" method="post" class="mt-2"><input type="hidden" name="id" value="@alert.MaCanhBao" />
+                    <select name="technicianId" class="form-select mb-2" required><option value="">-- Chọn kỹ thuật viên kiểm tra --</option>
+                    @foreach (var technician in ViewBag.Technicians as IEnumerable<Microsoft.AspNetCore.Identity.IdentityUser> ?? [])
+                    { <option value="@technician.Id">@technician.UserName</option> }
+                    </select><button class="btn btn-primary">Phân công kiểm tra</button>
+                </form>
+            }
+        }
+    </div>
+}

@@ -1,4 +1,4 @@
-﻿using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Identity;
 
 namespace QuanLyKTX.Data
 {
@@ -9,88 +9,50 @@ namespace QuanLyKTX.Data
             var roleManager = serviceProvider.GetRequiredService<RoleManager<IdentityRole>>();
             var userManager = serviceProvider.GetRequiredService<UserManager<IdentityUser>>();
 
-            string[] roles = { "Admin", "User" };
+            string[] roles = { "Admin", "User", "Technician" };
 
             foreach (var role in roles)
             {
                 if (!await roleManager.RoleExistsAsync(role))
                 {
-                    await roleManager.CreateAsync(new IdentityRole(role));
+                    var result = await roleManager.CreateAsync(new IdentityRole(role));
+                    EnsureSucceeded(result, $"Không thể tạo vai trò {role}");
                 }
             }
 
-            await CreateOrUpdateUser(userManager, "admin", "Admin@123", "Admin");
-            await CreateOrUpdateUser(userManager, "user", "User@123", "User");
+            await CreateUserIfMissing(userManager, "admin", "Admin@123", "Admin");
+            await CreateUserIfMissing(userManager, "user", "User@123", "User");
         }
 
-        private static async Task CreateOrUpdateUser(
+        private static async Task CreateUserIfMissing(
             UserManager<IdentityUser> userManager,
             string username,
             string password,
             string role)
         {
             var user = await userManager.FindByNameAsync(username);
+            // Existing accounts belong to their users: startup must not reset
+            // passwords, profile data or role assignments.
+            if (user != null) return;
 
-            if (user == null)
+            user = new IdentityUser
             {
-                user = new IdentityUser
-                {
-                    UserName = username,
-                    Email = $"{username}@ktx.local",
-                    EmailConfirmed = true
-                };
+                UserName = username,
+                Email = $"{username}@ktx.local",
+                EmailConfirmed = true
+            };
 
-                var createResult = await userManager.CreateAsync(user, password);
+            EnsureSucceeded(await userManager.CreateAsync(user, password),
+                $"Không thể tạo tài khoản {username}");
+            EnsureSucceeded(await userManager.AddToRoleAsync(user, role),
+                $"Không thể gán vai trò {role} cho tài khoản {username}");
+        }
 
-                if (!createResult.Succeeded)
-                {
-                    var errors = string.Join(", ", createResult.Errors.Select(e => e.Description));
-                    throw new Exception($"Không thể tạo tài khoản {username}: {errors}");
-                }
-            }
-            else
-            {
-                user.Email = $"{username}@ktx.local";
-                user.EmailConfirmed = true;
-
-                await userManager.UpdateAsync(user);
-
-                var hasPassword = await userManager.HasPasswordAsync(user);
-
-                if (hasPassword)
-                {
-                    var removePasswordResult = await userManager.RemovePasswordAsync(user);
-
-                    if (!removePasswordResult.Succeeded)
-                    {
-                        var errors = string.Join(", ", removePasswordResult.Errors.Select(e => e.Description));
-                        throw new Exception($"Không thể xóa mật khẩu cũ của {username}: {errors}");
-                    }
-                }
-
-                var addPasswordResult = await userManager.AddPasswordAsync(user, password);
-
-                if (!addPasswordResult.Succeeded)
-                {
-                    var errors = string.Join(", ", addPasswordResult.Errors.Select(e => e.Description));
-                    throw new Exception($"Không thể đặt mật khẩu mới cho {username}: {errors}");
-                }
-            }
-
-            var roles = await userManager.GetRolesAsync(user);
-
-            foreach (var oldRole in roles)
-            {
-                if (oldRole != role)
-                {
-                    await userManager.RemoveFromRoleAsync(user, oldRole);
-                }
-            }
-
-            if (!await userManager.IsInRoleAsync(user, role))
-            {
-                await userManager.AddToRoleAsync(user, role);
-            }
+        private static void EnsureSucceeded(IdentityResult result, string message)
+        {
+            if (result.Succeeded) return;
+            var errors = string.Join(", ", result.Errors.Select(e => e.Description));
+            throw new InvalidOperationException($"{message}: {errors}");
         }
     }
 }

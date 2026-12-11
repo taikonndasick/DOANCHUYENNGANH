@@ -1,0 +1,31 @@
+@model IReadOnlyList<QuanLyKTX.Models.Giuong>
+@{ ViewData["Title"] = "Quản lý giường"; Layout = "_AdminLayout"; }
+<h1 class="h3">Quản lý giường</h1>
+<p><a asp-area="Admin" asp-controller="Room" asp-action="Index" class="btn btn-outline-secondary"><i class="bi bi-arrow-left me-1"></i>Về Phòng KTX</a></p>
+@foreach (var contract in ViewBag.Unassigned as IEnumerable<QuanLyKTX.Models.ResidenceContract> ?? [])
+{
+    <form asp-action="AssignExisting" method="post" class="card p-3 mb-2">
+        <p>Phân giường cho hợp đồng cũ @contract.ContractNumber · @contract.ResidentProfile?.FullName · @contract.Apartment?.ApartmentCode</p>
+        <input name="contractId" type="hidden" value="@contract.Id" />
+        <select name="bedId" required class="form-select mb-2">
+            <option value="">-- Chọn giường theo hiện trạng thực tế --</option>
+            @foreach (var bed in Model.Where(x => x.MaPhong == contract.ApartmentId && x.TrangThai == "Trong"))
+            { <option value="@bed.MaGiuong">Giường @bed.SoGiuong</option> }
+        </select><button class="btn btn-primary">Xác nhận phân giường</button>
+    </form>
+}
+<table class="table"><thead><tr><th>Phòng</th><th>Giường</th><th>Trạng thái</th><th></th></tr></thead><tbody>
+@foreach (var bed in Model)
+{
+    <tr><td>@bed.Phong?.ApartmentCode</td><td>@bed.SoGiuong</td>
+        <td>@(bed.TrangThai switch { "Trong" => "Trống", "GiuCho" => "Giữ chỗ", "DangO" => "Đang ở", _ => "Bảo trì" })</td>
+        <td>@if (bed.TrangThai is "Trong" or "BaoTri")
+        {
+            <form asp-action="Maintenance" method="post">
+                <input type="hidden" name="id" value="@bed.MaGiuong" />
+                <input type="hidden" name="maintenance" value="@(bed.TrangThai == "Trong" ? "true" : "false")" />
+                <button class="btn btn-outline-primary btn-sm">@(bed.TrangThai == "Trong" ? "Đưa vào bảo trì" : "Mở giường")</button>
+            </form>
+        }</td></tr>
+}
+</tbody></table>

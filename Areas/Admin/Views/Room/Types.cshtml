@@ -1,0 +1,23 @@
+@model IReadOnlyList<QuanLyKTX.Models.RoomType>
+@{
+    ViewData["Title"] = "Loại phòng";
+    Layout = "_AdminLayout";
+}
+<h1 class="h3">Loại phòng</h1>
+<a asp-action="Index">Quay lại danh sách phòng</a>
+@if (TempData["RoomTypeError"] is string error)
+{
+    <p class="text-danger" role="alert">@error</p>
+}
+@foreach (var type in Model)
+{
+    <form asp-action="UpdatePrice" method="post" class="border rounded p-3 my-3">
+        <input type="hidden" name="Capacity" value="@type.Capacity" />
+        <label for="price-@type.Capacity" class="form-label">@type.Name — giá mỗi sinh viên/tháng (đồng)</label>
+        <div class="input-group">
+            <input id="price-@type.Capacity" name="MonthlyPrice" value="@type.MonthlyPrice"
+                   class="form-control" inputmode="decimal" required />
+            <button type="submit" class="btn btn-primary">Lưu giá</button>
+        </div>
+    </form>
+}

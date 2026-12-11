@@ -1,0 +1,52 @@
+@model QuanLyKTX.Services.AssistantPage
+@{
+    ViewData["Title"] = "Hỏi đáp KTX";
+    Layout = User.IsInRole("Admin") ? "_AdminLayout" : User.IsInRole("Technician") ? "_Layout" : "~/Areas/User/Views/Shared/_UserLayout.cshtml";
+    string[] prompts = User.IsInRole("Admin") ? ["Chỗ trống", "Nợ phí", "Báo hỏng chưa xử lý"] :
+        User.IsInRole("Technician") ? ["Công việc của tôi", "Báo hỏng ổ cắm chập điện", "Quy định KTX"] :
+        ["Điện nước tháng này", "Điện nước 3 tháng gần nhất", "Phòng của tôi", "Hóa đơn của tôi", "Đơn đã gửi", "Đăng ký xe", "Cách trả phòng", "Cách xin chuyển phòng", "Cách gia hạn", "Về trễ làm sao", "Báo hỏng vòi nước"];
+}
+<header class="portal-heading">
+    <div><span class="portal-eyebrow">Hỗ trợ sinh hoạt và cư trú</span><h1>Trợ lý KTX</h1><p>Từ câu hỏi hằng ngày đến thủ tục cần làm, tìm hướng dẫn ngay tại đây.</p></div>
+    <form asp-action="Reset" method="post"><button class="btn btn-outline-secondary btn-sm">Bắt đầu cuộc trò chuyện mới</button></form>
+</header>
+<div asp-validation-summary="All" class="text-danger"></div>
+<div class="assistant-workspace">
+<section class="assistant-conversation" aria-label="Hội thoại với trợ lý KTX">
+    <div class="assistant-toolbar"><div><strong>Luôn có hướng dẫn để bắt đầu</strong><small>Nội quy · Thủ tục · Thông tin của bạn</small></div><span class="assistant-status">Trợ lý KTX</span></div>
+    <div class="assistant-history" aria-live="polite" tabindex="0" aria-label="Nội dung cuộc trò chuyện">
+    @if (Model.Turns.Count == 0)
+    {
+        <div class="assistant-empty"><div class="assistant-symbol" aria-hidden="true">✦</div><h2>Mình có thể giúp gì cho bạn?</h2><p>Hỏi về nội quy, xem thông tin theo quyền tài khoản hoặc tìm đúng biểu mẫu cần thực hiện.</p><p class="small">Ví dụ: “Muốn trả phòng thì cần làm gì?”</p></div>
+    }
+@foreach (var turn in Model.Turns)
+{
+    <article class="assistant-turn">
+        <div class="assistant-question"><div class="assistant-label">Bạn</div>@turn.Question</div>
+        <div class="assistant-label">Trợ lý KTX</div>
+        <div class="assistant-answer">@turn.Answer</div>
+        <span class="assistant-mode">@turn.Mode</span>
+        @if (!string.IsNullOrWhiteSpace(turn.Source)) { <div class="assistant-source">Nguồn tham khảo: @turn.Source</div> }
+        @if ((QuanLyKTX.Services.AssistantFeatureCatalog.ByKey(turn.GuideKey, User) ??
+            (User.IsInRole("User") && !User.IsInRole("Admin") && !User.IsInRole("Technician") ? QuanLyKTX.Services.DormWorkflowGuides.ByKey(turn.GuideKey) : null)) is { } guide)
+        {
+            <p class="mt-3 mb-1"><a href="@guide.Path" class="btn btn-primary">@guide.Title</a></p>
+            <p class="small text-muted mb-0">Nút này mở đúng chức năng. Bạn kiểm tra dữ liệu và tự xác nhận nếu cần gửi đơn, lưu hoặc thanh toán.</p>
+        }
+    </article>
+}
+    </div>
+    <div class="assistant-composer">
+        <form asp-action="Ask" method="post"><label for="question">Bạn đang cần hỗ trợ điều gì?</label><div class="assistant-input-row"><input id="question" name="question" class="form-control" maxlength="400" required autocomplete="off" placeholder="Nhập câu hỏi của bạn…" /><button type="submit" class="btn btn-primary">Gửi câu hỏi</button></div></form>
+        <p class="assistant-note">Chỉ hỗ trợ nội dung trong phạm vi KTX. Bạn tự kiểm tra và gửi biểu mẫu. Không nhập mật khẩu, căn cước hoặc thông tin nhạy cảm.</p>
+    </div>
+</section>
+<aside class="assistant-side" aria-label="Gợi ý và tài liệu hỗ trợ">
+    <section class="portal-panel"><h2>Thử hỏi trợ lý</h2><form asp-action="Ask" method="post" class="assistant-prompts">@foreach (var prompt in prompts) { <button type="submit" name="question" value="@prompt">@prompt <span aria-hidden="true">↗</span></button> }</form></section>
+    <section class="portal-panel"><h2>Tài liệu dành cho bạn</h2><a asp-action="Rules" class="assistant-resource">Nội quy KTX mẫu <span aria-hidden="true">↗</span></a>
+        @if (User.IsInRole("User") && !User.IsInRole("Admin") && !User.IsInRole("Technician")) { <a asp-action="Guides" class="assistant-resource">Hướng dẫn và biểu mẫu <span aria-hidden="true">↗</span></a> }
+        @if (User.IsInRole("Admin")) { <a asp-action="Knowledge" class="assistant-resource">Quản lý nội dung hỏi đáp <span aria-hidden="true">↗</span></a> }
+        <p class="assistant-note mt-3">@Model.Status</p><p class="assistant-note">Ngữ cảnh giữ tối đa 6 lượt, hết hạn sau 30 phút không hoạt động. Hỏi “nói rõ hơn” để nhắc lại chủ đề.</p>
+    </section>
+</aside>
+</div>

@@ -1,10 +1,14 @@
-﻿using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Http;
 using System.ComponentModel.DataAnnotations;
 
 namespace QuanLyKTX.ViewModels
 {
     public class RegisterViewModel
     {
+        [Required(ErrorMessage = "Chọn đợt đăng ký.")]
+        public int? MaDotDangKy { get; set; }
+        [Required(ErrorMessage = "Chọn phòng mong muốn.")]
+        public int? MaPhongMongMuon { get; set; }
         [Required(ErrorMessage = "Tên đăng nhập là bắt buộc.")]
         [Display(Name = "Tên đăng nhập")]
         public string Username { get; set; } = string.Empty;
@@ -22,7 +26,7 @@ namespace QuanLyKTX.ViewModels
         public string ConfirmPassword { get; set; } = string.Empty;
 
         [Required(ErrorMessage = "Mã số sinh viên là bắt buộc.")]
-        [RegularExpression(@"^\d{10}$", ErrorMessage = "Mã số sinh viên phải gồm đúng 10 chữ số.")]
+        [RegularExpression(@"^[0-9]{10}$", ErrorMessage = "Mã số sinh viên phải gồm đúng 10 chữ số.")]
         [Display(Name = "Mã số sinh viên")]
         public string StudentCode { get; set; } = string.Empty;
 
@@ -44,7 +48,7 @@ namespace QuanLyKTX.ViewModels
         public string NationalId { get; set; } = string.Empty;
 
         [Required(ErrorMessage = "Số điện thoại là bắt buộc.")]
-        [RegularExpression(@"^0\d{9}$", ErrorMessage = "Số điện thoại phải gồm đúng 10 chữ số và bắt đầu bằng số 0.")]
+        [RegularExpression(@"^0[0-9]{9}$", ErrorMessage = "Số điện thoại phải gồm đúng 10 chữ số và bắt đầu bằng số 0.")]
         [Display(Name = "Số điện thoại")]
         public string PhoneNumber { get; set; } = string.Empty;
 

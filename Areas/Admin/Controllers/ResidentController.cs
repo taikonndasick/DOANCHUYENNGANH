@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.EntityFrameworkCore;
 using QuanLyKTX.Data;
 using QuanLyKTX.Models;
+using System.Data;
 using System.Text.RegularExpressions;
 
 namespace QuanLyKTX.Areas.Admin.Controllers
@@ -106,17 +107,26 @@ namespace QuanLyKTX.Areas.Admin.Controllers
         [ValidateAntiForgeryToken]
         public IActionResult Create(ResidentProfile model)
         {
-            NormalizeResident(model);
-            ValidateResidentProfile(model);
-
-            if (ModelState.IsValid)
+            try
             {
-                if (string.IsNullOrWhiteSpace(model.Status)) model.Status = "Chưa ở";
-                model.CreatedAt = DateTime.Now;
-                _context.ResidentProfiles.Add(model);
-                _context.SaveChanges();
-                SyncRoomOccupancy(model.ApartmentId);
-                return RedirectToAction(nameof(Index));
+                using var transaction = _context.Database.BeginTransaction(IsolationLevel.Serializable);
+                NormalizeResident(model);
+                ValidateResidentProfile(model);
+
+                if (ModelState.IsValid)
+                {
+                    if (string.IsNullOrWhiteSpace(model.Status)) model.Status = "Chưa ở";
+                    model.CreatedAt = DateTime.Now;
+                    _context.ResidentProfiles.Add(model);
+                    _context.SaveChanges();
+                    SyncRoomOccupancy(model.ApartmentId);
+                    transaction.Commit();
+                    return RedirectToAction(nameof(Index));
+                }
+            }
+            catch (Exception ex) when (ex.GetBaseException() is Microsoft.Data.SqlClient.SqlException { Number: 1205 })
+            {
+                ModelState.AddModelError(nameof(model.ApartmentId), "Dữ liệu phòng đang được cập nhật. Vui lòng lưu lại.");
             }
             LoadApartmentSelectList(model.ApartmentId);
             return View(model);
@@ -150,21 +160,38 @@ namespace QuanLyKTX.Areas.Admin.Controllers
         [ValidateAntiForgeryToken]
         public IActionResult Edit(ResidentProfile model)
         {
-            NormalizeResident(model);
-            var oldApartmentId = _context.ResidentProfiles
-                .AsNoTracking()
-                .Where(x => x.Id == model.Id)
-                .Select(x => x.ApartmentId)
-                .FirstOrDefault();
-
-            ValidateResidentProfile(model, model.Id);
-
-            if (ModelState.IsValid)
+            try
             {
-                _context.ResidentProfiles.Update(model);
-                _context.SaveChanges();
-                SyncRoomOccupancy(oldApartmentId, model.ApartmentId);
-                return RedirectToAction(nameof(Index));
+                using var transaction = _context.Database.BeginTransaction(IsolationLevel.Serializable);
+                NormalizeResident(model);
+                var previous = _context.ResidentProfiles.AsNoTracking().FirstOrDefault(x => x.Id == model.Id);
+                if (previous == null) return NotFound();
+
+                if (previous.Status == "Chờ thanh toán" &&
+                    (previous.ApartmentId != model.ApartmentId || previous.Status != model.Status) &&
+                    _context.Invoices.Any(x => x.ResidentProfileId == model.Id &&
+                        x.RoomRegistrationRequestId != null && x.Status == "Unpaid"))
+                    ModelState.AddModelError(nameof(model.ApartmentId), "Hồ sơ đang giữ chỗ theo một hóa đơn chờ thanh toán.");
+
+                if ((previous.ApartmentId != model.ApartmentId || previous.Status != model.Status) &&
+                    _context.ResidenceContracts.Any(x => x.ResidentProfileId == model.Id &&
+                        (x.Status == "Draft" || x.Status == "Active")))
+                    ModelState.AddModelError(nameof(model.ApartmentId), "Thay đổi cư trú phải thực hiện qua quy trình hợp đồng hoặc chuyển/trả phòng.");
+
+                ValidateResidentProfile(model, model.Id);
+
+                if (ModelState.IsValid)
+                {
+                    _context.ResidentProfiles.Update(model);
+                    _context.SaveChanges();
+                    SyncRoomOccupancy(previous.ApartmentId, model.ApartmentId);
+                    transaction.Commit();
+                    return RedirectToAction(nameof(Index));
+                }
+            }
+            catch (Exception ex) when (ex.GetBaseException() is Microsoft.Data.SqlClient.SqlException { Number: 1205 })
+            {
+                ModelState.AddModelError(nameof(model.ApartmentId), "Dữ liệu phòng đang được cập nhật. Vui lòng lưu lại.");
             }
             LoadApartmentSelectList(model.ApartmentId);
             LoadUserSelectList(model.Id, model.UserId);
@@ -221,12 +248,12 @@ namespace QuanLyKTX.Areas.Admin.Controllers
 
         private void ValidateResidentProfile(ResidentProfile model, int? ignoreId = null)
         {
-            if (!string.IsNullOrWhiteSpace(model.StudentCode) && !Regex.IsMatch(model.StudentCode, @"^\d{10}$"))
+            if (string.IsNullOrWhiteSpace(model.StudentCode) || !Regex.IsMatch(model.StudentCode, @"\A[0-9]{10}\z"))
             {
                 ModelState.AddModelError(nameof(model.StudentCode), "Mã số sinh viên phải gồm đúng 10 chữ số.");
             }
 
-            if (!string.IsNullOrWhiteSpace(model.PhoneNumber) && !Regex.IsMatch(model.PhoneNumber, @"^0\d{9}$"))
+            if (string.IsNullOrWhiteSpace(model.PhoneNumber) || !Regex.IsMatch(model.PhoneNumber, @"\A0[0-9]{9}\z"))
             {
                 ModelState.AddModelError(nameof(model.PhoneNumber), "Số điện thoại phải gồm đúng 10 chữ số và bắt đầu bằng số 0.");
             }
@@ -254,10 +281,14 @@ namespace QuanLyKTX.Areas.Admin.Controllers
 
             if (model.ApartmentId.HasValue && IsOccupyingStatus(model.Status))
             {
-                var room = _context.Apartments.FirstOrDefault(x => x.Id == model.ApartmentId.Value);
+                var room = _context.Apartments.Include(x => x.Building).FirstOrDefault(x => x.Id == model.ApartmentId.Value);
                 if (room == null)
                 {
                     ModelState.AddModelError(nameof(model.ApartmentId), "Phòng KTX không tồn tại.");
+                }
+                else if (room.Building?.AllowedGender == null || room.Building.AllowedGender != model.Gender)
+                {
+                    ModelState.AddModelError(nameof(model.ApartmentId), "Tòa nhà chưa được cấu hình hoặc không phù hợp với giới tính của sinh viên.");
                 }
                 else if (room.Status == "Bảo trì" || room.Status == "Ngưng sử dụng")
                 {
@@ -268,7 +299,7 @@ namespace QuanLyKTX.Areas.Admin.Controllers
                     var currentOccupancy = _context.ResidentProfiles.Count(x =>
                         x.ApartmentId == room.Id &&
                         (!ignoreId.HasValue || x.Id != ignoreId.Value) &&
-                        (x.Status == "Đang ở" || x.Status == "Chờ thanh toán" || x.Status == "Active"));
+                        (x.Status == "Đang ở" || x.Status == "Chờ thanh toán" || x.Status == "Chờ ký" || x.Status == "Active"));
 
                     if (currentOccupancy >= room.MaxOccupancy)
                     {
@@ -300,7 +331,7 @@ namespace QuanLyKTX.Areas.Admin.Controllers
             {
                 room.CurrentOccupancy = _context.ResidentProfiles.Count(x =>
                     x.ApartmentId == room.Id &&
-                    (x.Status == "Đang ở" || x.Status == "Chờ thanh toán" || x.Status == "Active"));
+                    (x.Status == "Đang ở" || x.Status == "Chờ thanh toán" || x.Status == "Chờ ký" || x.Status == "Active"));
 
                 if (room.Status != "Bảo trì" && room.Status != "Ngưng sử dụng")
                 {
@@ -356,7 +387,7 @@ namespace QuanLyKTX.Areas.Admin.Controllers
 
         private static bool IsOccupyingStatus(string? status)
         {
-            return status == "Đang ở" || status == "Chờ thanh toán" || status == "Active";
+            return status is "Đang ở" or "Chờ thanh toán" or "Chờ ký" or "Active";
         }
     }
 }

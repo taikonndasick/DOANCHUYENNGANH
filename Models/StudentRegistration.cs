@@ -1,4 +1,4 @@
-﻿using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Identity;
 using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
 
@@ -14,13 +14,17 @@ namespace QuanLyKTX.Models
 
         [ForeignKey("UserId")]
         public IdentityUser? User { get; set; }
+        public int? MaDotDangKy { get; set; }
+        public RegistrationPeriod? DotDangKy { get; set; }
+        public int? MaPhongMongMuon { get; set; }
+        public Apartment? PhongMongMuon { get; set; }
 
         [Required(ErrorMessage = "Vui lòng nhập tên đăng nhập")]
         [Display(Name = "Tên đăng nhập")]
         public string Username { get; set; } = string.Empty;
 
         [Required(ErrorMessage = "Vui lòng nhập mã số sinh viên")]
-        [RegularExpression(@"^\d{10}$", ErrorMessage = "Mã số sinh viên phải gồm đúng 10 chữ số.")]
+        [RegularExpression(@"^[0-9]{10}$", ErrorMessage = "Mã số sinh viên phải gồm đúng 10 chữ số.")]
         [Display(Name = "Mã số sinh viên")]
         public string StudentCode { get; set; } = string.Empty;
 
@@ -42,7 +46,7 @@ namespace QuanLyKTX.Models
         public string NationalId { get; set; } = string.Empty;
 
         [Required(ErrorMessage = "Vui lòng nhập số điện thoại")]
-        [RegularExpression(@"^0\d{9}$", ErrorMessage = "Số điện thoại phải gồm đúng 10 chữ số và bắt đầu bằng số 0.")]
+        [RegularExpression(@"^0[0-9]{9}$", ErrorMessage = "Số điện thoại phải gồm đúng 10 chữ số và bắt đầu bằng số 0.")]
         [Display(Name = "Số điện thoại")]
         public string PhoneNumber { get; set; } = string.Empty;
 

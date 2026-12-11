@@ -9,3 +9,18 @@
 _ReSharper*/
 *.DotSettings.user
 appsettings.Development.json
+
+# Local credentials and runtime data
+appsettings.Local.json
+appsettings.Ai.json
+.env
+.env.*
+!.env.example
+*.pfx
+*.p12
+*.bak
+wwwroot/uploads/
+
+# Generated document previews and intermediate build files
+docs/verification/chapters-build/
+docs/verification/concurrency-testcases-build/

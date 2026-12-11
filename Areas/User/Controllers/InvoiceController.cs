@@ -1,4 +1,4 @@
-﻿using QuanLyKTX.Data;
+using QuanLyKTX.Data;
 using QuanLyKTX.Models;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
@@ -27,8 +27,7 @@ namespace QuanLyKTX.Areas.User.Controllers
             var resident = await GetCurrentResidentAsync();
             if (resident == null) return Challenge();
 
-            var invoices = await _context.Invoices
-                .Where(i => i.ResidentProfileId == resident.Id)
+            var invoices = await AccessibleInvoices(resident.Id)
                 .OrderByDescending(i => i.CreatedAt)
                 .ToListAsync();
 
@@ -40,12 +39,14 @@ namespace QuanLyKTX.Areas.User.Controllers
             var resident = await GetCurrentResidentAsync();
             if (resident == null) return Challenge();
 
-            var invoice = await _context.Invoices
+            var invoice = await AccessibleInvoices(resident.Id)
+                .Include(i => i.ChiTietHoaDons)
                 .Include(i => i.ResidentProfile)
                     .ThenInclude(r => r!.Apartment)
+                .Include(i => i.UtilityReading).ThenInclude(x => x!.Lines)
                 .Include(i => i.ServiceBooking)
                     .ThenInclude(sb => sb!.Service)
-                .FirstOrDefaultAsync(i => i.Id == id && i.ResidentProfileId == resident.Id);
+                .FirstOrDefaultAsync(i => i.Id == id);
 
             if (invoice == null) return NotFound();
 
@@ -68,8 +69,8 @@ namespace QuanLyKTX.Areas.User.Controllers
             var resident = await GetCurrentResidentAsync();
             if (resident == null) return Challenge();
 
-            var invoice = await _context.Invoices
-                .FirstOrDefaultAsync(i => i.Id == invoiceId && i.ResidentProfileId == resident.Id);
+            var invoice = await AccessibleInvoices(resident.Id)
+                .FirstOrDefaultAsync(i => i.Id == invoiceId);
 
             if (invoice == null)
             {
@@ -105,11 +106,13 @@ namespace QuanLyKTX.Areas.User.Controllers
                 return RedirectToAction(nameof(Details), new { id = invoiceId });
             }
 
+            _context.ChangeTracker.Clear();
             await using var transaction = await _context.Database.BeginTransactionAsync(IsolationLevel.Serializable);
             try
             {
-                invoice = await _context.Invoices
-                    .FirstOrDefaultAsync(i => i.Id == invoiceId && i.ResidentProfileId == resident.Id);
+                invoice = await AccessibleInvoices(resident.Id)
+                    .Include(i => i.ResidentProfile)
+                    .FirstOrDefaultAsync(i => i.Id == invoiceId);
 
                 if (invoice == null)
                 {
@@ -129,9 +132,18 @@ namespace QuanLyKTX.Areas.User.Controllers
                     return RedirectToAction(nameof(Index));
                 }
 
+                if (invoice.RoomRegistrationRequestId.HasValue && invoice.DueDate <= DateTime.Now)
+                {
+                    TempData["Error"] = "Thời hạn giữ chỗ đã hết. Vui lòng đăng ký lại sau khi hệ thống giải phóng chỗ.";
+                    return RedirectToAction(nameof(Index));
+                }
+
+                var payerId = resident.Id;
+                resident = invoice.ResidentProfile!;
                 var payment = new Payment
                 {
                     InvoiceId = invoice.Id,
+                    PayerResidentProfileId = payerId,
                     PaymentMethod = paymentInfo.Method,
                     Amount = invoice.TotalAmount,
                     TransferCode = paymentInfo.TransferCode,
@@ -141,10 +153,13 @@ namespace QuanLyKTX.Areas.User.Controllers
 
                 invoice.Status = "Paid";
 
-                if (resident.Status == "Chờ thanh toán" &&
+                if (invoice.UtilityReadingId == null && resident.Status == "Chờ thanh toán" &&
                     (invoice.Description?.Contains("Phí đăng ký nhận phòng", StringComparison.OrdinalIgnoreCase) ?? false))
                 {
-                    resident.Status = "Đang ở";
+                    var requiresSignature = invoice.RoomRegistrationRequestId.HasValue &&
+                        await _context.ResidenceContracts.AnyAsync(x =>
+                            x.RoomRegistrationRequestId == invoice.RoomRegistrationRequestId && x.Status == "Draft");
+                    resident.Status = requiresSignature ? "Chờ ký" : "Đang ở";
                 }
 
                 // Nếu hóa đơn có liên kết yêu cầu dịch vụ cụ thể thì kích hoạt đúng yêu cầu đó.
@@ -171,13 +186,18 @@ namespace QuanLyKTX.Areas.User.Controllers
             }
             catch
             {
-                await transaction.RollbackAsync();
+
                 TempData["Error"] = "Có lỗi xảy ra khi xử lý thanh toán.";
             }
 
             return RedirectToAction(nameof(Index));
         }
 
+        private IQueryable<Invoice> AccessibleInvoices(int residentId) =>
+            _context.Invoices.Where(i => i.ResidentProfileId == residentId ||
+                (i.UtilityReading != null && _context.ResidentProfiles.Any(r =>
+                    r.Id == residentId && r.ApartmentId == i.UtilityReading.ApartmentId &&
+                    (r.Status == "Đang ở" || r.Status == "Active"))));
         private static (bool IsValid, string Method, string TransferCode, string Message) BuildPaymentInfo(
             string? paymentType,
             string? method,

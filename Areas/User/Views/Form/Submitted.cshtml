@@ -55,7 +55,16 @@
                                 <span class="text-muted">-</span>
                             }
                         </td>
-                        <td>@(item.AdminNote ?? item.RejectReason ?? "-")</td>
+                        <td>
+                            @(item.AdminNote ?? item.RejectReason ?? "-")
+                            @if (item.Status == "Chờ duyệt" && item.FormType is "Gia hạn" or "Chuyển phòng" or "Trả phòng" or "Sửa chữa" or "Tạm vắng" or "Về trễ" or "Ra sớm")
+                            {
+                                <form asp-action="Cancel" method="post" class="mt-2">
+                                    <input type="hidden" name="id" value="@item.Id" />
+                                    <button class="btn btn-sm btn-outline-danger">Hủy đơn</button>
+                                </form>
+                            }
+                        </td>
                     </tr>
                 }
                 @if (!Model.Any())

@@ -1,0 +1,67 @@
+@model IReadOnlyList<QuanLyKTX.Models.ResidenceContract>
+@{
+    ViewData["Title"] = "Hợp đồng cư trú";
+    Layout = "_AdminLayout";
+}
+<h1 class="h3">Hợp đồng cư trú</h1>
+<a asp-controller="Handover" asp-action="Index" class="btn btn-outline-primary">Tài sản và bàn giao</a>
+<a asp-controller="FormRequest" asp-action="Index">Về danh sách yêu cầu</a>
+@if (TempData["ContractError"] is string error)
+{
+    <p class="text-danger" role="alert">@error</p>
+}
+<details class="my-3">
+    <summary>Ghi nhận hợp đồng đã ký của sinh viên đang ở</summary>
+    <form asp-action="RecordExisting" method="post" class="row g-2">
+        <div class="col-md-4"><label for="resident-id">Sinh viên</label>
+            <select id="resident-id" name="residentId" asp-items="ViewBag.LegacyResidents" class="form-select" required>
+                <option value="">-- Chọn sinh viên --</option>
+            </select>
+        </div>
+        <div class="col-md-4"><label for="contract-number">Số hợp đồng</label><input id="contract-number" name="number" maxlength="50" class="form-control" required /></div>
+        <div class="col-md-3"><label for="contract-start">Bắt đầu</label><input id="contract-start" name="start" type="date" class="form-control" required /></div>
+        <div class="col-md-3"><label for="contract-end">Kết thúc</label><input id="contract-end" name="end" type="date" class="form-control" required /></div>
+        <div class="col-md-3"><label for="contract-signed">Thời điểm ký</label><input id="contract-signed" name="signedAt" type="datetime-local" class="form-control" required /></div>
+        <div class="col-md-3"><label for="contract-moved">Thời điểm nhận phòng</label><input id="contract-moved" name="movedInAt" type="datetime-local" class="form-control" required /></div>
+        <div class="col-md-4"><label for="contract-price">Giá tháng khi ký</label><input id="contract-price" name="monthlyPrice" type="number" min="0" step=".01" class="form-control" required /></div>
+        <div class="col-md-4"><label for="contract-deposit">Tiền đặt cọc</label><input id="contract-deposit" name="deposit" type="number" min="0" step=".01" class="form-control" required /></div>
+        <div class="col-md-4"><label>Giường</label>
+            <select name="maGiuong" class="form-select" required>
+                <option value="">-- Chọn giường đúng phòng --</option>
+                @foreach (var bed in ViewBag.AvailableBeds as IEnumerable<QuanLyKTX.Models.Giuong> ?? [])
+                { <option value="@bed.MaGiuong">@bed.Phong?.ApartmentCode · Giường @bed.SoGiuong</option> }
+            </select>
+        </div>
+        <div><button class="btn btn-outline-primary">Ghi nhận hợp đồng</button></div>
+    </form>
+</details>
+<div class="table-responsive">
+    <table class="table">
+        <thead>
+            <tr><th>Số hợp đồng</th><th>Sinh viên</th><th>Phòng</th><th>Kỳ lưu trú</th><th>Giá tháng</th><th>Trạng thái</th><th>Ngày ký</th><th></th></tr>
+        </thead>
+        <tbody>
+            @foreach (var contract in Model)
+            {
+                <tr>
+                    <td><a asp-action="Print" asp-route-id="@contract.Id">@contract.ContractNumber</a></td>
+                    <td>@contract.ResidentProfile?.FullName</td>
+                    <td>@contract.Apartment?.ApartmentCode · Giường @contract.Giuong?.SoGiuong</td>
+                    <td>@contract.StartDate.ToString("dd/MM/yyyy") – @contract.EndDate.ToString("dd/MM/yyyy")</td>
+                    <td>@contract.MonthlyPrice.ToString("N0") đ</td>
+                    <td>@(contract.Status switch { "Active" => "Hiệu lực", "Draft" => "Chưa ký", "Cancelled" => "Đã hủy", _ => contract.Status })</td>
+                    <td>@contract.SignedAt?.ToString("dd/MM/yyyy HH:mm")</td>
+                    <td>
+                        @if (contract.Status == "Draft" && contract.ResidentProfile?.Status == "Chờ ký")
+                        {
+                            <form asp-action="RecordSignature" method="post">
+                                <input type="hidden" name="id" value="@contract.Id" />
+                                <button class="btn btn-primary btn-sm">Ghi nhận hợp đồng đã ký</button>
+                            </form>
+                        }
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>

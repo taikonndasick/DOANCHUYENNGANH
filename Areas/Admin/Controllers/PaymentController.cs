@@ -1,4 +1,5 @@
-﻿using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.EntityFrameworkCore;
 using QuanLyKTX.Data;
@@ -7,6 +8,7 @@ using QuanLyKTX.Models;
 namespace QuanLyKTX.Areas.Admin.Controllers
 {
     [Area("Admin")]
+    [Authorize(Roles = "Admin")]
     public class PaymentController : Controller
     {
         private readonly ApplicationDbContext _context;
@@ -46,6 +48,7 @@ namespace QuanLyKTX.Areas.Admin.Controllers
         }
 
         [HttpPost]
+        [ValidateAntiForgeryToken]
         public IActionResult Create(Payment model)
         {
             if (model.InvoiceId > 0)
@@ -53,6 +56,9 @@ namespace QuanLyKTX.Areas.Admin.Controllers
                 var invoice = _context.Invoices.FirstOrDefault(x => x.Id == model.InvoiceId);
                 if (invoice != null)
                 {
+                    if (invoice.RoomRegistrationRequestId.HasValue || invoice.UtilityReadingId.HasValue)
+                        return Conflict("Vui lòng thanh toán hóa đơn này qua cổng sinh viên.");
+
                     model.Amount = invoice.TotalAmount;
 
                     if (model.Status == "Success")

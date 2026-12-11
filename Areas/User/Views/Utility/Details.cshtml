@@ -1,0 +1,37 @@
+@model QuanLyKTX.Models.Invoice
+@{
+    ViewData["Title"] = "Chi tiết điện nước phòng";
+    Layout = "_UserLayout";
+    var reading = Model.UtilityReading!;
+    string utilityName(string utility) => utility switch { "Electricity" => "Điện", "Water" => "Nước", "Waste" => "Phí vệ sinh", _ => "Khoản thu khác" };
+}
+<header class="portal-heading"><div><span class="portal-eyebrow">Điện nước phòng @reading.Apartment?.ApartmentCode</span>
+    <h1>Tháng @reading.Period.ToString("MM/yyyy")</h1><p>Chỉ số đồng hồ và bảng tính theo giá đã áp dụng cho kỳ này.</p></div>
+    <a asp-action="Index" asp-route-year="@reading.Period.Year" class="btn btn-outline-primary">Quay lại lịch sử</a></header>
+<div class="row g-4">
+    <div class="col-lg-8">
+        <section class="portal-panel mb-4"><h2 class="h5 mb-3">Chỉ số tiêu thụ</h2>
+            <div class="table-responsive"><table class="table mb-0"><thead><tr><th>Đồng hồ</th><th>Chỉ số cũ</th><th>Chỉ số mới</th><th>Lượng sử dụng</th></tr></thead>
+                <tbody><tr><th>Điện</th><td>@reading.OldElectricity.ToString("N3")</td><td>@reading.NewElectricity.ToString("N3")</td><td class="fw-bold">@((reading.NewElectricity - reading.OldElectricity).ToString("N3")) kWh</td></tr>
+                    <tr><th>Nước</th><td>@reading.OldWater.ToString("N3")</td><td>@reading.NewWater.ToString("N3")</td><td class="fw-bold">@((reading.NewWater - reading.OldWater).ToString("N3")) m³</td></tr></tbody></table></div>
+        </section>
+        <section class="portal-panel mb-4"><h2 class="h5 mb-3">Chi tiết các khoản thu</h2>
+            <div class="table-responsive"><table class="table align-middle mb-0"><thead><tr><th>Khoản thu</th><th>Bậc</th><th>Số lượng</th><th>Đơn giá</th><th>Thành tiền</th></tr></thead>
+                <tbody>@foreach (var line in reading.Lines.OrderBy(l => l.Utility).ThenBy(l => l.Tier))
+                { <tr><td>@utilityName(line.Utility)</td><td>@(line.Utility == "Waste" ? "—" : line.Tier.ToString())</td><td>@line.Quantity.ToString("N3") @(line.Utility == "Electricity" ? "kWh" : line.Utility == "Water" ? "m³" : "lần")</td><td>@line.UnitPrice.ToString("N2") đ</td><td>@line.Amount.ToString("N2") đ</td></tr> }
+                </tbody></table></div>
+        </section>
+        <section class="portal-panel"><h2 class="h5 mb-3">Ảnh đồng hồ đối chiếu</h2><div class="row g-3">
+            <div class="col-md-6">@if (ViewBag.HasElectricityPhoto == true) { <figure class="mb-0"><img class="img-fluid rounded border w-100" style="height:260px;object-fit:contain" loading="lazy" src="@Url.Action("Photo", new { id = reading.Id })" alt="Đồng hồ điện phòng @reading.Apartment?.ApartmentCode tháng @reading.Period.ToString("MM/yyyy")" /><figcaption class="text-muted mt-2">Đồng hồ điện</figcaption></figure> } else { <p class="text-muted">Bản ghi này chưa có ảnh đồng hồ điện.</p> }</div>
+            <div class="col-md-6">@if (ViewBag.HasWaterPhoto == true) { <figure class="mb-0"><img class="img-fluid rounded border w-100" style="height:260px;object-fit:contain" loading="lazy" src="@Url.Action("Photo", new { id = reading.Id, water = true })" alt="Đồng hồ nước phòng @reading.Apartment?.ApartmentCode tháng @reading.Period.ToString("MM/yyyy")" /><figcaption class="text-muted mt-2">Đồng hồ nước</figcaption></figure> } else { <p class="text-muted">Bản ghi này chưa có ảnh đồng hồ nước.</p> }</div>
+        </div></section>
+    </div>
+    <aside class="col-lg-4"><section class="portal-panel"><span class="portal-eyebrow">Hóa đơn chung của phòng</span><h2 class="h4 my-3">@Model.TotalAmount.ToString("N0") đ</h2>
+        @if (Model.Description?.StartsWith("Dữ liệu mô phỏng", StringComparison.Ordinal) == true) { <p class="alert alert-info small">Dữ liệu mô phỏng phục vụ kiểm thử, không phải số đo thực tế.</p> }
+        <p class="mb-2">Mã hóa đơn: <strong>@Model.InvoiceCode</strong></p>
+        <p class="mb-2">Trạng thái: <strong>@(Model.Status == "Paid" ? "Đã thanh toán" : "Chưa thanh toán")</strong></p>
+        <p>Hạn thanh toán: <strong>@(Model.DueDate?.ToString("dd/MM/yyyy") ?? "Chưa có")</strong></p>
+        <a asp-controller="Invoice" asp-action="Details" asp-route-id="@Model.Id" class="btn btn-primary w-100">Xem hóa đơn và thanh toán</a>
+        <p class="text-muted small mt-3 mb-0">Tổng tiền áp dụng cho cả phòng. Các thành viên tự chia tiền nội bộ; hệ thống ghi nhận một hóa đơn chung.</p>
+    </section></aside>
+</div>

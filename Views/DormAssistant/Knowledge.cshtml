@@ -1,0 +1,56 @@
+@model IReadOnlyList<QuanLyKTX.Models.DormKnowledgeArticle>
+<p class="alert alert-info">Chỉ nội dung đã duyệt, được đánh dấu công khai và khai báo trong Gemini:PublicKnowledgeIds mới được gửi tới Gemini.
+    Quy định mẫu cần ghi rõ nguồn và không được xem là quy định chính thức của KTX.</p>
+@{
+    ViewData["Title"] = "Nội dung hỏi đáp";
+    Layout = "_AdminLayout";
+    var entries = new[] { new QuanLyKTX.Models.DormKnowledgeArticle() }.Concat(Model);
+}
+<header class="portal-heading"><div><span class="portal-eyebrow">Nội dung chính xác, hỗ trợ tốt hơn</span><h1>Kho tri thức KTX</h1><p>Quản lý nội quy, hướng dẫn và nguồn tham khảo mà trợ lý sử dụng để trả lời.</p></div><a asp-action="Index" class="btn btn-outline-primary">Mở trợ lý KTX</a></header>
+<div class="portal-shortcuts"><div class="portal-panel"><span class="portal-eyebrow">Tổng nội dung</span><strong class="fs-3">@Model.Count</strong></div><div class="portal-panel"><span class="portal-eyebrow">Đã duyệt</span><strong class="fs-3">@Model.Count(x => x.Status == "DaDuyet")</strong></div><div class="portal-panel"><span class="portal-eyebrow">Đang soạn thảo</span><strong class="fs-3">@Model.Count(x => x.Status == "Nhap")</strong></div></div>
+<p>Nội dung nháp chỉ xuất hiện tại trang quản lý. Phiên bản là nhãn của bản hiện tại; hệ thống chưa lưu các bản cũ để khôi phục.</p>
+@if (TempData["KnowledgeError"] is string error) { <p class="text-danger" role="alert">@error</p> }
+@if (TempData["KnowledgeSuccess"] is string success) { <p class="alert alert-success" role="status">@success</p> }
+@if (ViewBag.AllowSampleImport is true)
+{
+    <form asp-action="ImportSample" method="post" class="mb-3">
+        <button class="btn btn-outline-primary">Nhập 24 điều và 5 hướng dẫn mẫu còn thiếu</button>
+        <p class="small text-muted">Chỉ nhập vào database kiểm thử; giữ nguyên bài đã có, không tự cho phép gửi ra Gemini.</p>
+    </form>
+}
+@foreach (var item in entries)
+{
+    <details class="card p-3 mb-3"><summary>@(item.Id == 0 ? "Thêm nội dung" : $"#{item.Id} · {item.Code} · {item.Title} · {item.Version} · {(item.Status == "DaDuyet" ? "Đã duyệt" : "Nháp")}")</summary>
+        <form asp-action="SaveArticle" method="post">
+            <input name="Id" type="hidden" value="@item.Id" />
+            <input name="concurrencyToken" type="hidden" value="@Convert.ToBase64String(item.RowVersion)" />
+            <label for="code-@item.Id">Mã nội dung</label><input id="code-@item.Id" name="Code" value="@item.Code" class="form-control mb-2" maxlength="50" required />
+            <label for="category-@item.Id">Loại nội dung</label>
+            <select id="category-@item.Id" name="Category" class="form-select mb-2">
+                <option value="NoiQuy" selected="@(item.Category == "NoiQuy")">Nội quy</option>
+                <option value="HuongDan" selected="@(item.Category == "HuongDan")">Hướng dẫn</option>
+            </select>
+            <label for="version-@item.Id">Phiên bản</label><input id="version-@item.Id" name="Version" value="@item.Version" class="form-control mb-2" maxlength="30" required />
+            <label for="status-@item.Id">Trạng thái</label>
+            <select id="status-@item.Id" name="Status" class="form-select mb-2">
+                <option value="Nhap" selected="@(item.Status == "Nhap")">Nháp</option>
+                <option value="DaDuyet" selected="@(item.Status == "DaDuyet")">Đã duyệt để trợ lý sử dụng</option>
+            </select>
+            <label for="workflow-@item.Id">Chức năng liên quan (bắt buộc với hướng dẫn)</label>
+            <select id="workflow-@item.Id" name="WorkflowKey" class="form-select mb-2">
+                <option value="">Không có</option>
+                @foreach (var guide in QuanLyKTX.Services.DormWorkflowGuides.All)
+                {
+                    <option value="@guide.Key" selected="@(item.WorkflowKey == guide.Key)">@guide.Title</option>
+                }
+            </select>
+            <label for="title-@item.Id">Tiêu đề</label><input id="title-@item.Id" name="Title" value="@item.Title" class="form-control mb-2" maxlength="150" required />
+            <label for="words-@item.Id">Cụm từ khớp, cách nhau bằng dấu phẩy</label><input id="words-@item.Id" name="Keywords" value="@item.Keywords" class="form-control mb-2" maxlength="500" required />
+            <label for="answer-@item.Id">Nội dung trả lời</label><textarea id="answer-@item.Id" name="Answer" class="form-control mb-2" maxlength="4000" required>@item.Answer</textarea>
+            <label for="source-@item.Id">Nguồn tham chiếu</label><input id="source-@item.Id" name="SourceReference" value="@item.SourceReference" class="form-control mb-2" maxlength="300" required />
+            <p class="small">Trạng thái rà soát công khai hiện tại: @(item.PublicReviewed ? "Đã rà soát" : "Chưa cho phép gửi ra ngoài"). Khi lưu, cần xác nhận lại nếu muốn cho phép dùng với API.</p>
+            <label class="d-block mb-2"><input type="checkbox" name="PublicReviewed" value="true" /> Tôi đã rà soát toàn bộ bài này là nội dung công khai, không chứa dữ liệu cá nhân hoặc bí mật và cho phép dùng với API khi được cấu hình.</label>
+            <button class="btn btn-primary">Lưu nội dung</button>
+        </form>
+    </details>
+}

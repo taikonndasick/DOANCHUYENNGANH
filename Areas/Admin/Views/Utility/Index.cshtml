@@ -1,0 +1,36 @@
+@model IReadOnlyList<QuanLyKTX.Areas.Admin.Controllers.UtilityController.UtilityInvoiceSummary>
+@{
+    ViewData["Title"] = "Điện nước theo phòng";
+    Layout = "_AdminLayout";
+}
+<h1 class="h3">Điện nước theo phòng</h1>
+<p><a asp-action="Create" class="btn btn-primary">Ghi chỉ số</a>
+   <a asp-action="Rates" class="btn btn-outline-primary">Cấu hình giá bậc thang</a> <a asp-action="Alerts" class="btn btn-outline-primary">Cảnh báo tiêu thụ</a></p>
+<div class="table-responsive"><table class="table">
+    <caption>Hóa đơn đã phát hành</caption>
+    <thead><tr><th>Phòng</th><th>Kỳ</th><th>Trưởng phòng</th><th>Tổng tiền</th><th>Trạng thái</th><th>Minh chứng</th></tr></thead>
+    <tbody>
+    @foreach (var item in Model)
+    {
+        <tr>
+            <td>@item.Room</td><td>@item.Period.ToString("MM/yyyy")</td><td>@item.Leader</td>
+            <td><a asp-controller="Invoice" asp-action="Details" asp-route-id="@item.InvoiceId">@item.Total.ToString("N0") đ</a></td>
+            <td>@item.Status</td>
+            <td><a asp-action="Photo" asp-route-id="@item.ReadingId">Điện</a> ·
+                <a asp-action="Photo" asp-route-id="@item.ReadingId" asp-route-water="true">Nước</a></td>
+        </tr>
+    }
+    </tbody>
+</table></div>
+<h2 class="h5">Chỉ số chưa phát hành hóa đơn</h2>
+@foreach (var reading in ViewBag.Drafts as IEnumerable<QuanLyKTX.Models.UtilityReading> ?? [])
+{
+    <div class="card p-3 mb-2">
+        <p>@reading.Apartment?.ApartmentCode · @reading.Period.ToString("MM/yyyy") · Điện @reading.OldElectricity → @reading.NewElectricity · Nước @reading.OldWater → @reading.NewWater</p>
+        <a asp-action="Edit" asp-route-id="@reading.Id">Sửa chỉ số</a>
+        @if (User.IsInRole("Admin"))
+        {
+            <form asp-action="Issue" method="post"><input name="id" type="hidden" value="@reading.Id" /><button class="btn btn-primary mt-2">Phát hành hóa đơn điện nước</button></form>
+        }
+    </div>
+}

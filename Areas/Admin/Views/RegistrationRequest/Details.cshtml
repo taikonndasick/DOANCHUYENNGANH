@@ -123,8 +123,20 @@
                     <form asp-action="Approve" method="post" class="mb-3">
                         @Html.AntiForgeryToken()
                         <input type="hidden" name="id" value="@Model.Id" />
-                        <button type="submit" class="btn btn-success w-100" onclick="return confirm('Duyệt hồ sơ và kích hoạt tài khoản sinh viên này?')">
-                            <i class="bi bi-check-circle"></i> Duyệt hồ sơ
+                        <label>Giường còn trống</label><select name="maGiuong" class="form-select mb-2" required>
+                            <option value="">-- Chọn giường --</option>
+                            @foreach (var bed in ViewBag.AvailableBeds as IEnumerable<QuanLyKTX.Models.Giuong> ?? [])
+                            { <option value="@bed.MaGiuong">@bed.Phong?.ApartmentCode · Giường @bed.SoGiuong</option> }
+                        </select>
+                        @if (Model.MaDotDangKy == null)
+                        {
+                            <label>Kỳ cư trú cho hồ sơ cũ</label><select name="periodId" class="form-select mb-2" required>
+                            @foreach (var period in ViewBag.Periods as IEnumerable<QuanLyKTX.Models.RegistrationPeriod> ?? [])
+                            { <option value="@period.Id">@period.Name</option> }
+                            </select>
+                        }
+                        <button type="submit" class="btn btn-success w-100" onclick="return confirm('Duyệt hồ sơ, phân giường và tạo hợp đồng cùng hóa đơn tháng đầu?')">
+                            <i class="bi bi-check-circle"></i> Duyệt hồ sơ và xếp giường
                         </button>
                     </form>
 

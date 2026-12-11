@@ -511,8 +511,8 @@
                         <strong>@DisplayValue(Model.Faculty)</strong>
                     </div>
                     <div class="profile-stat">
-                        <span>Ng&#224;y t&#7841;o h&#7891; s&#417;</span>
-                        <strong>@createdAt</strong>
+                        <span>Năm học hiện tại</span>
+                        <strong>@Model.AcademicYearLabel</strong>
                     </div>
                 </div>
 
@@ -592,6 +592,11 @@
                     <div class="info-item">
                         <span class="info-label"><i class="bi bi-people"></i>L&#7899;p</span>
                         <p class="info-value">@DisplayValue(Model.ClassName)</p>
+                    </div>
+                    <div class="info-item">
+                        <span class="info-label"><i class="bi bi-mortarboard"></i>Năm học hiện tại</span>
+                        <p class="info-value">@Model.AcademicYearLabel</p>
+                        <small class="text-muted">Tính theo mã sinh viên, tăng năm học vào tháng 9.</small>
                     </div>
                     <div class="info-item">
                         <span class="info-label"><i class="bi bi-building"></i>Khoa</span>

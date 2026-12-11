@@ -1,0 +1,18 @@
+@model IReadOnlyList<QuanLyKTX.Models.RegistrationPeriod>
+@{
+    ViewData["Title"] = "Gia hạn cư trú";
+    Layout = "_UserLayout";
+}
+<h1 class="h3">Gia hạn cư trú</h1>
+@if (TempData["Error"] is string error) { <p class="text-danger" role="alert">@error</p> }
+@if (Model.Count == 0) { <p>Hiện chưa có đợt gia hạn đang mở.</p> }
+@foreach (var period in Model)
+{
+    <form asp-action="Renew" method="post" class="card p-3 mb-2">
+        <input type="hidden" name="periodId" value="@period.Id" />
+        <strong>@period.Name</strong>
+        <p>@period.ResidenceStart.ToString("dd/MM/yyyy") – @period.ResidenceEnd.ToString("dd/MM/yyyy") · Tiền phòng thu từng tháng theo giá đã ký trong hợp đồng.</p>
+        <div><button class="btn btn-primary">Gửi đơn gia hạn</button></div>
+    </form>
+}
+<a asp-action="Residence">Về thông tin lưu trú</a>

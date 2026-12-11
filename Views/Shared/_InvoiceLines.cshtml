@@ -1,0 +1,10 @@
+@model QuanLyKTX.Models.Invoice
+@if (Model.ChiTietHoaDons.Count > 0)
+{
+    <section class="card p-3 mb-3"><h2 class="h5">Chi tiết khoản thu</h2>
+        <table class="table"><thead><tr><th>Khoản thu</th><th>Số lượng</th><th>Đơn giá</th><th>Thành tiền</th></tr></thead><tbody>
+        @foreach (var line in Model.ChiTietHoaDons)
+        { <tr><td>@line.TenKhoanThu</td><td>@line.SoLuong</td><td>@line.DonGia.ToString("N2")</td><td>@line.ThanhTien.ToString("N2")</td></tr> }
+        </tbody></table>
+    </section>
+}

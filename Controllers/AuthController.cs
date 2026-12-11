@@ -1,4 +1,4 @@
-﻿using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using QuanLyKTX.Data;
@@ -65,6 +65,8 @@ namespace QuanLyKTX.Controllers
                 return View(model);
             }
 
+            HttpContext.Session.Clear();
+            HttpContext.Items["AuditAccountId"] = (await _userManager.FindByNameAsync(model.Username))?.Id;
             if (!string.IsNullOrWhiteSpace(model.ReturnUrl) && Url.IsLocalUrl(model.ReturnUrl))
             {
                 return Redirect(model.ReturnUrl);
@@ -74,8 +76,9 @@ namespace QuanLyKTX.Controllers
         }
 
         [HttpGet]
-        public IActionResult Register(string? returnUrl = null)
+        public async Task<IActionResult> Register(string? returnUrl = null)
         {
+            await LoadRegistrationChoices();
             return View(new RegisterViewModel { ReturnUrl = returnUrl });
         }
 
@@ -83,6 +86,14 @@ namespace QuanLyKTX.Controllers
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Register(RegisterViewModel model)
         {
+            await LoadRegistrationChoices();
+            var now = DateTime.Now;
+            if (!await _context.RegistrationPeriods.AnyAsync(x => x.Id == model.MaDotDangKy && x.Purpose == "Residence" && x.OpensAt <= now && x.ClosesAt >= now))
+                ModelState.AddModelError(nameof(model.MaDotDangKy), "Đợt đăng ký đã đóng hoặc không tồn tại.");
+            if (!await _context.Apartments.AnyAsync(x => x.Id == model.MaPhongMongMuon && x.Building!.AllowedGender == model.Gender &&
+                x.Status != "Bảo trì" && x.Status != "Ngưng sử dụng" && x.CurrentOccupancy < x.MaxOccupancy &&
+                _context.Giuongs.Any(b => b.MaPhong == x.Id && b.TrangThai == "Trong")))
+                ModelState.AddModelError(nameof(model.MaPhongMongMuon), "Phòng không phù hợp giới tính hoặc không còn giường trống.");
             if (!ModelState.IsValid) return View(model);
 
             model.Username = model.Username.Trim();
@@ -159,6 +170,8 @@ namespace QuanLyKTX.Controllers
 
                 var registration = new StudentRegistration
                 {
+                    MaDotDangKy = model.MaDotDangKy,
+                    MaPhongMongMuon = model.MaPhongMongMuon,
                     UserId = user.Id,
                     Username = model.Username,
                     StudentCode = model.StudentCode,
@@ -198,10 +211,36 @@ namespace QuanLyKTX.Controllers
             }
         }
 
+        [Microsoft.AspNetCore.Authorization.Authorize]
+        [HttpGet]
+        public IActionResult ChangePassword() => View(new ChangePasswordViewModel());
+
+        [Microsoft.AspNetCore.Authorization.Authorize]
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> ChangePassword(ChangePasswordViewModel model)
+        {
+            if (!ModelState.IsValid) return View(model);
+            var user = await _userManager.GetUserAsync(User);
+            if (user == null) return Challenge();
+            var result = await _userManager.ChangePasswordAsync(user, model.CurrentPassword, model.NewPassword);
+            if (!result.Succeeded)
+            {
+                foreach (var error in result.Errors)
+                    ModelState.AddModelError(string.Empty, error.Code == "PasswordMismatch"
+                        ? "Mật khẩu hiện tại không đúng." : error.Description);
+                return View(model);
+            }
+            await _signInManager.RefreshSignInAsync(user);
+            TempData["Success"] = "Đã đổi mật khẩu.";
+            return RedirectToAction(nameof(ChangePassword));
+        }
+
         [HttpPost]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Logout()
         {
+            HttpContext.Session.Clear();
             await _signInManager.SignOutAsync();
             return RedirectToAction("Landing", "Home");
         }
@@ -210,6 +249,17 @@ namespace QuanLyKTX.Controllers
         public IActionResult AccessDenied()
         {
             return Content("Bạn không có quyền truy cập chức năng này.");
+        }
+
+        private async Task LoadRegistrationChoices()
+        {
+            var now = DateTime.Now;
+            ViewBag.RegistrationPeriods = await _context.RegistrationPeriods.Where(x => x.Purpose == "Residence" && x.OpensAt <= now && x.ClosesAt >= now)
+                .OrderBy(x => x.ResidenceStart).ToListAsync();
+            ViewBag.RegistrationRooms = await _context.Apartments.Include(x => x.Building).Where(x =>
+                x.Status != "Bảo trì" && x.Status != "Ngưng sử dụng" && x.CurrentOccupancy < x.MaxOccupancy &&
+                _context.Giuongs.Any(b => b.MaPhong == x.Id && b.TrangThai == "Trong"))
+                .OrderBy(x => x.ApartmentCode).ToListAsync();
         }
 
         private async Task AddDocumentAsync(StudentRegistration registration, string documentType, IFormFile file)
@@ -277,6 +327,9 @@ namespace QuanLyKTX.Controllers
             {
                 return RedirectToAction("Index", "Dashboard", new { area = "Admin" });
             }
+
+            if (await _userManager.IsInRoleAsync(user, "Technician"))
+                return RedirectToAction("Index", "Repair", new { area = "Reception" });
 
             if (await _userManager.IsInRoleAsync(user, "User"))
             {

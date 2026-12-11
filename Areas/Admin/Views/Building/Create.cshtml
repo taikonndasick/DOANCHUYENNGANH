@@ -1,4 +1,4 @@
-﻿@model QuanLyKTX.Models.Building
+@model QuanLyKTX.Models.Building
 
 @{
     ViewData["Title"] = "Thêm tòa nhà KTX";
@@ -26,6 +26,15 @@
 
                     <div class="card-body p-4">
                         <div asp-validation-summary="ModelOnly" class="text-danger small mb-3"></div>
+                        <div class="mb-3">
+                            <label asp-for="AllowedGender" class="form-label fw-bold"></label>
+                            <select asp-for="AllowedGender" class="form-select">
+                                <option value="">-- Chọn đối tượng bố trí --</option>
+                                <option value="Nam">Nam</option>
+                                <option value="Nữ">Nữ</option>
+                            </select>
+                            <span asp-validation-for="AllowedGender" class="text-danger"></span>
+                        </div>
 
                         <div class="row mb-4">
                             <div class="col-md-4">

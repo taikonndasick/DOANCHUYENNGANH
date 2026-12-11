@@ -1,0 +1,25 @@
+@model IReadOnlyList<QuanLyKTX.Models.RegistrationPeriod>
+@{
+    ViewData["Title"] = "Đợt đăng ký và gia hạn";
+    Layout = "_AdminLayout";
+}
+<h1 class="h3">Đợt đăng ký và gia hạn</h1>
+@if (TempData["PeriodError"] is string error) { <p class="text-danger" role="alert">@error</p> }
+<form asp-action="Create" method="post" class="row g-2 mb-3">
+    <div class="col-md-6"><label for="name">Tên đợt</label><input id="name" name="Name" class="form-control" maxlength="150" required /></div>
+    <div class="col-md-6"><label for="purpose">Mục đích</label><select id="purpose" name="Purpose" class="form-select"><option value="Residence">Đăng ký phòng</option><option value="Renewal">Gia hạn</option></select></div>
+    <div class="col-md-3"><label for="opens">Mở nhận đơn</label><input id="opens" name="OpensAt" type="datetime-local" class="form-control" required /></div>
+    <div class="col-md-3"><label for="closes">Đóng nhận đơn</label><input id="closes" name="ClosesAt" type="datetime-local" class="form-control" required /></div>
+    <div class="col-md-3"><label for="start">Bắt đầu lưu trú</label><input id="start" name="ResidenceStart" type="date" class="form-control" required /></div>
+    <div class="col-md-3"><label for="end">Kết thúc lưu trú</label><input id="end" name="ResidenceEnd" type="date" class="form-control" required /></div>
+    <div class="col-md-4"><label for="fee">Tiền phòng kỳ mới, nếu là đợt gia hạn</label><input id="fee" name="RenewalFee" type="number" min="0" step=".01" class="form-control" /></div>
+    <div class="col-12"><button class="btn btn-primary">Tạo đợt</button></div>
+</form>
+<table class="table">
+    <thead><tr><th>Đợt</th><th>Nhận đơn</th><th>Kỳ lưu trú</th><th>Phí gia hạn</th></tr></thead>
+    <tbody>@foreach (var period in Model)
+    {
+        <tr><td>@period.Name</td><td>@period.OpensAt.ToString("dd/MM/yyyy HH:mm") → @period.ClosesAt.ToString("dd/MM/yyyy HH:mm")</td><td>@period.ResidenceStart.ToString("dd/MM/yyyy") → @period.ResidenceEnd.ToString("dd/MM/yyyy")</td><td>@period.RenewalFee</td></tr>
+    }</tbody>
+</table>
+<a asp-controller="FormRequest" asp-action="Index">Về danh sách đơn</a>

@@ -76,6 +76,8 @@ namespace QuanLyKTX.Areas.User.Controllers
         [HttpGet]
         public async Task<IActionResult> Create(string? type = null, int? templateId = null)
         {
+            if (type is "Tạm vắng" or "Về trễ" or "Ra sớm")
+                return RedirectToAction("Index", "Absence", new { area = "" });
             FormTemplate? template = null;
             if (templateId.HasValue)
             {
@@ -85,8 +87,16 @@ namespace QuanLyKTX.Areas.User.Controllers
 
             var resident = await GetCurrentResidentAsync();
             var formType = template?.Type ?? (string.IsNullOrWhiteSpace(type) ? "Khác" : type.Trim());
+            if (formType == "Trả phòng")
+                return RedirectToAction("Checkout", "Request");
+            if (formType == "Chuyển phòng")
+                return RedirectToAction("Transfer", "Profile");
+
             var title = template?.Name ?? GetSuggestedTitle(formType);
 
+            var apartmentId = resident?.ApartmentId;
+            ViewBag.RepairAssets = await _context.RoomAssets.Where(x => apartmentId != null && x.ApartmentId == apartmentId)
+                .OrderBy(x => x.Name).ToListAsync();
             ViewBag.Template = template;
             ViewBag.FormType = formType;
             ViewBag.SuggestedTitle = title;
@@ -97,8 +107,10 @@ namespace QuanLyKTX.Areas.User.Controllers
 
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> Create(string formType, string title, string content, IFormFile? attachment)
+        public async Task<IActionResult> Create(string formType, string title, string content, IFormFile? attachment, DateTime? absenceFrom, DateTime? absenceUntil, int? roomAssetId)
         {
+            if (formType is "Tạm vắng" or "Về trễ" or "Ra sớm")
+                return RedirectToAction("Index", "Absence", new { area = "" });
             var resident = await GetCurrentResidentAsync();
             if (resident == null)
             {
@@ -106,7 +118,28 @@ namespace QuanLyKTX.Areas.User.Controllers
                 return RedirectToAction(nameof(Submitted));
             }
 
+            if (formType == "Trả phòng")
+                return RedirectToAction("Checkout", "Request");
+            if (formType == "Chuyển phòng")
+                return RedirectToAction("Transfer", "Profile");
+            if (formType == "Đăng ký phòng")
+                return BadRequest("Vui lòng đăng ký phòng qua mục Cư trú.");
             if (string.IsNullOrWhiteSpace(formType)) ModelState.AddModelError(nameof(formType), "Vui lòng chọn loại biểu mẫu.");
+            if (formType == "Tạm vắng")
+            {
+                if (!absenceFrom.HasValue || !absenceUntil.HasValue || absenceUntil <= absenceFrom)
+                    ModelState.AddModelError(nameof(absenceUntil), "Giờ về phải sau giờ đi.");
+                if (resident.ApartmentId == null || resident.Status is not ("Đang ở" or "Active"))
+                    ModelState.AddModelError(nameof(formType), "Chỉ sinh viên đang cư trú mới có thể ghi nhận tạm vắng.");
+            }
+            var repairAssets = await _context.RoomAssets.Where(x => x.ApartmentId == resident.ApartmentId)
+                .OrderBy(x => x.Name).ToListAsync();
+            ViewBag.RepairAssets = repairAssets;
+            if (formType == "Sửa chữa" && (!repairAssets.Any(x => x.Id == roomAssetId) ||
+                (attachment != null && (attachment.Length is <= 0 or > 5242880 ||
+                Path.GetExtension(attachment.FileName).ToLowerInvariant() is not (".jpg" or ".jpeg" or ".png")))))
+                ModelState.AddModelError(nameof(attachment), "Chọn thiết bị trong phòng. Ảnh minh chứng nếu có phải là JPG/PNG tối đa 5 MB.");
+
             if (string.IsNullOrWhiteSpace(title)) ModelState.AddModelError(nameof(title), "Vui lòng nhập tiêu đề.");
             if (string.IsNullOrWhiteSpace(content)) ModelState.AddModelError(nameof(content), "Vui lòng nhập nội dung.");
             if (!ModelState.IsValid)
@@ -141,16 +174,36 @@ namespace QuanLyKTX.Areas.User.Controllers
             {
                 ResidentProfileId = resident.Id,
                 FormType = formType.Trim(),
+                RoomAssetId = formType == "Sửa chữa" ? roomAssetId : null,
                 Title = title.Trim(),
-                Content = content.Trim(),
+                Content = formType == "Tạm vắng"
+                    ? $"Đi từ: {absenceFrom:dd/MM/yyyy HH:mm}\nVề lúc: {absenceUntil:dd/MM/yyyy HH:mm}\nLý do: {content.Trim()}"
+                    : content.Trim(),
                 AttachmentPath = attachmentPath,
                 OriginalFileName = originalFileName,
-                Status = "Chờ duyệt",
+                Status = formType switch { "Tạm vắng" => "Đã ghi nhận", "Kiến nghị" => "Đã tiếp nhận", _ => "Chờ duyệt" },
                 CreatedAt = DateTime.Now
             });
 
             await _context.SaveChangesAsync();
-            TempData["Success"] = "Đã gửi biểu mẫu. Vui lòng chờ admin xử lý.";
+            TempData["Success"] = formType == "Tạm vắng" ? "Đã ghi nhận tạm vắng." : "Đã gửi biểu mẫu.";
+            return RedirectToAction(nameof(Submitted));
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> Cancel(int id)
+        {
+            var resident = await GetCurrentResidentAsync();
+            if (resident == null) return Challenge();
+            var updated = await _context.StudentRequestForms.Where(x => x.Id == id &&
+                x.ResidentProfileId == resident.Id && x.Status == "Chờ duyệt" &&
+                (x.FormType == "Gia hạn" || x.FormType == "Chuyển phòng" || x.FormType == "Trả phòng" ||
+                 x.FormType == "Sửa chữa" || x.FormType == "Tạm vắng" || x.FormType == "Về trễ" || x.FormType == "Ra sớm") &&
+                !_context.RepairWorkOrders.Any(w => w.StudentRequestFormId == x.Id))
+                .ExecuteUpdateAsync(s => s.SetProperty(x => x.Status, "Đã hủy"));
+            TempData[updated == 1 ? "Success" : "Error"] = updated == 1
+                ? "Đã hủy đơn." : "Chỉ có thể hủy đơn của bạn khi chưa được tiếp nhận hoặc xử lý.";
             return RedirectToAction(nameof(Submitted));
         }
 
@@ -187,6 +240,7 @@ namespace QuanLyKTX.Areas.User.Controllers
                 "BHYT",
                 "Cấp lại thẻ",
                 "Về trễ",
+                "Tạm vắng",
                 "Cam kết",
                 "Xác nhận lưu trú",
                 "Kiến nghị",
@@ -207,6 +261,7 @@ namespace QuanLyKTX.Areas.User.Controllers
                 "BHYT" => "Khai báo bảo hiểm y tế",
                 "Cấp lại thẻ" => "Đơn đăng ký cấp lại thẻ KTX",
                 "Về trễ" => "Đơn xin về trễ",
+                "Tạm vắng" => "Thông báo tạm vắng",
                 "Cam kết" => "Bản cam kết thực hiện nội quy phòng ở",
                 "Xác nhận lưu trú" => "Đơn đề nghị xác nhận lưu trú",
                 "Kiến nghị" => "Đơn kiến nghị / phản ánh",

@@ -1,0 +1,17 @@
+@model IReadOnlyList<QuanLyKTX.Models.DormKnowledgeArticle>
+@{
+    ViewData["Title"] = "Nội quy KTX mẫu";
+    Layout = User.IsInRole("Admin") ? "_AdminLayout" : User.IsInRole("Technician") ? "_Layout" : "~/Areas/User/Views/Shared/_UserLayout.cshtml";
+}
+<header class="portal-heading"><div><span class="portal-eyebrow">Cùng xây dựng không gian sống tốt hơn</span><h1>Nội quy KTX mẫu</h1><p>Những điều cần biết trong thời gian cư trú. Nội dung phục vụ đồ án, không phải văn bản ban hành chính thức của trường.</p></div><a asp-action="Index" class="btn btn-outline-primary">Hỏi trợ lý KTX</a></header>
+@if (Model.Count == 0) { <p>Chưa có nội quy được duyệt.</p> }
+<div class="rules-list">
+@foreach (var article in Model)
+{
+    <details class="card p-3 mb-3" id="@article.Code">
+        <summary>@article.Title · phiên bản @article.Version</summary>
+        <p class="rule-content mt-3">@article.Answer</p>
+        <p class="small text-muted mb-0">Nguồn: @article.SourceReference</p>
+    </details>
+}
+</div>

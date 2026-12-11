@@ -1,5 +1,9 @@
 # QUY TẮC NGHIỆP VỤ HỆ THỐNG (BUSINESS RULES SPECIFICATION)
 
+## Quyết định bổ sung ngày 03 tháng 12 năm 2026
+
+Các quyết định mới sau đối chiếu báo cáo tuần 6 và tuần 7 được ghi ở `verification/ChotNghiepVu_20261203.md`. Tiền phòng tháng không đủ ngày và hoàn cọc tiếp tục do quản lý đối soát thủ công; không tự chia tiền điện nước thành nghĩa vụ cá nhân. Trợ lý chỉ hỗ trợ phạm vi KTX. Nhân viên xử lý công việc được giao, không mặc định được xem điện nước, công nợ, cảnh báo tổng hay duyệt ra/vào. Nội dung cũ bên dưới cần được đối chiếu với quyết định mới và source trước khi triển khai thêm.
+
 Tài liệu này là căn cứ chính thức để Backend (Codex) triển khai Data Models, Migrations, Validation logic và Frontend (Antigravity) triển khai Form UI & Client Validation.
 
 ---

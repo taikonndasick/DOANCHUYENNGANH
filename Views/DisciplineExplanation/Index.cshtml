@@ -1,0 +1,25 @@
+@model IReadOnlyList<QuanLyKTX.Models.DisciplineRecord>
+@{ ViewData["Title"] = "Kỷ luật và kiểm điểm"; }
+<h1 class="h3">Kỷ luật và kiểm điểm</h1>
+@foreach (var item in Model)
+{
+    <div class="card p-3 mb-3">
+        <h2 class="h5">@item.Category · @item.EventDate</h2>
+        <p>@item.ResidenceContract?.ResidentProfile?.FullName · Điểm thay đổi: @item.Points</p>
+        <p>@item.Note</p><p style="white-space:pre-wrap">@item.Explanation</p><p>@item.ReviewNote</p>
+        @if (User.IsInRole("User") && item.RequiresExplanation && item.ExplanationSubmittedAt == null)
+        {
+            <form asp-action="Submit" method="post"><input type="hidden" name="id" value="@item.Id" />
+                <label>Bản kiểm điểm và giải trình</label><textarea name="explanation" maxlength="4000" required class="form-control mb-2"></textarea>
+                <button class="btn btn-primary">Nộp bản kiểm điểm</button>
+            </form>
+        }
+        @if (User.IsInRole("Admin") && item.ExplanationSubmittedAt != null && item.ExplanationReviewedAt == null)
+        {
+            <form asp-action="Review" method="post"><input type="hidden" name="id" value="@item.Id" />
+                <textarea name="note" maxlength="1000" required class="form-control mb-2" placeholder="Nhận xét bản kiểm điểm"></textarea>
+                <button class="btn btn-success">Xác nhận đã xử lý</button>
+            </form>
+        }
+    </div>
+}

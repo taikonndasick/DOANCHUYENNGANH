@@ -32,7 +32,7 @@
             @Html.AntiForgeryToken()
             <div class="col-md-4">
                 <label class="form-label fw-bold">Số điện thoại</label>
-                <input name="phoneNumber" value="@Model.PhoneNumber" class="form-control form-control-lg rounded-3" placeholder="0901234567" maxlength="10" pattern="0[0-9]{9}" />
+                <input type="tel" name="phoneNumber" value="@Model.PhoneNumber" class="form-control form-control-lg rounded-3" placeholder="0901234567" maxlength="10" inputmode="numeric" pattern="0[0-9]{9}" required />
                 <small class="text-muted">Đúng 10 chữ số và bắt đầu bằng 0.</small>
             </div>
             <div class="col-md-4">

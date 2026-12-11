@@ -1,3 +1,5 @@
+using System.Data;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.EntityFrameworkCore;
@@ -7,6 +9,7 @@ using QuanLyKTX.Models;
 namespace QuanLyKTX.Areas.Admin.Controllers
 {
     [Area("Admin")]
+    [Authorize(Roles = "Admin")]
     public class RoomController : Controller
     {
         private readonly ApplicationDbContext _context;
@@ -85,24 +88,12 @@ namespace QuanLyKTX.Areas.Admin.Controllers
         public IActionResult Create()
         {
             LoadBuildingSelectList();
-            return View();
+            return View(new Apartment());
         }
 
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public IActionResult Create(Apartment model)
-        {
-            if (ModelState.IsValid)
-            {
-                if (model.MaxOccupancy <= 0) model.MaxOccupancy = 4;
-                if (string.IsNullOrWhiteSpace(model.Status)) model.Status = "Còn chỗ";
-                _context.Apartments.Add(model);
-                _context.SaveChanges();
-                return RedirectToAction(nameof(Index));
-            }
-            LoadBuildingSelectList(model.BuildingId);
-            return View(model);
-        }
+        public Task<IActionResult> Create(Apartment model) => SaveRoom(model, creating: true);
 
         public IActionResult Edit(int id)
         {
@@ -114,18 +105,111 @@ namespace QuanLyKTX.Areas.Admin.Controllers
 
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public IActionResult Edit(Apartment model)
+        public Task<IActionResult> Edit(Apartment model) => SaveRoom(model, creating: false);
+
+        private async Task<IActionResult> SaveRoom(Apartment model, bool creating)
         {
-            if (ModelState.IsValid)
+            ModelState.Remove(nameof(model.ApartmentType));
+            ModelState.Remove(nameof(model.MaxOccupancy));
+            ModelState.Remove(nameof(model.RoomPrice));
+
+            try
             {
-                if (model.CurrentOccupancy >= model.MaxOccupancy) model.Status = "Đã đầy";
-                else if (model.Status != "Bảo trì" && model.Status != "Ngưng sử dụng") model.Status = "Còn chỗ";
-                _context.Apartments.Update(model);
-                _context.SaveChanges();
-                return RedirectToAction(nameof(Index));
+                await using var transaction = await _context.Database.BeginTransactionAsync(IsolationLevel.Serializable);
+                var room = creating ? new Apartment() : await _context.Apartments.FindAsync(model.Id);
+                if (room == null) return NotFound();
+
+                var type = model.RoomTypeCapacity.HasValue
+                    ? await _context.RoomTypes.FindAsync(model.RoomTypeCapacity.Value)
+                    : null;
+                var building = await _context.Buildings.FindAsync(model.BuildingId);
+
+                if (type?.MonthlyPrice == null)
+                    ModelState.AddModelError(nameof(model.RoomTypeCapacity), "Vui lòng chọn loại phòng đã cấu hình giá.");
+                if (building == null)
+                    ModelState.AddModelError(nameof(model.BuildingId), "Tòa nhà không tồn tại.");
+                else if (model.Floor is not > 0 || model.Floor > building.TotalFloors)
+                    ModelState.AddModelError(nameof(model.Floor), "Tầng phải nằm trong phạm vi của tòa nhà.");
+
+                var occupants = _context.ResidentProfiles.Where(x => x.ApartmentId == room.Id &&
+                    (x.Status == "Đang ở" || x.Status == "Chờ thanh toán" || x.Status == "Chờ ký" || x.Status == "Active"));
+                var occupancy = creating ? 0 : await occupants.CountAsync();
+
+                if (type != null && occupancy > type.Capacity)
+                    ModelState.AddModelError(nameof(model.RoomTypeCapacity), $"Phòng đang giữ {occupancy} chỗ, vượt sức chứa loại phòng.");
+                if (!creating && room.BuildingId != model.BuildingId && occupancy > 0)
+                    ModelState.AddModelError(nameof(model.BuildingId), "Không thể đổi tòa nhà của phòng đang có người hoặc giữ chỗ.");
+                if (await _context.Apartments.AnyAsync(x => x.BuildingId == model.BuildingId &&
+                    x.ApartmentCode == model.ApartmentCode && (creating || x.Id != model.Id)))
+                    ModelState.AddModelError(nameof(model.ApartmentCode), "Mã phòng đã tồn tại trong tòa nhà.");
+
+                if (ModelState.IsValid && type?.MonthlyPrice is decimal price)
+                {
+                    room.BuildingId = model.BuildingId;
+                    room.ApartmentCode = model.ApartmentCode;
+                    room.RoomTypeCapacity = type.Capacity;
+                    room.ApartmentType = type.Name;
+                    room.Floor = model.Floor;
+                    room.MaxOccupancy = type.Capacity;
+                    room.CurrentOccupancy = occupancy;
+                    room.RoomPrice = price;
+                    room.Note = model.Note;
+                    room.Status = model.Status is "Bảo trì" or "Ngưng sử dụng"
+                        ? model.Status
+                        : occupancy >= type.Capacity ? "Đã đầy" : "Còn chỗ";
+
+                    if (creating) _context.Apartments.Add(room);
+                    await _context.SaveChangesAsync();
+                    await QuanLyKTX.Services.BedAllocation.Synchronize(_context, room);
+                    await _context.SaveChangesAsync();
+                    await transaction.CommitAsync();
+                    return RedirectToAction(nameof(Index));
+                }
             }
+            catch (InvalidOperationException ex)
+            {
+                ModelState.AddModelError(nameof(model.RoomTypeCapacity), ex.Message);
+            }
+            catch (Exception ex) when (ex.GetBaseException() is Microsoft.Data.SqlClient.SqlException { Number: 1205 })
+            {
+                ModelState.AddModelError(string.Empty, "Dữ liệu phòng đang được cập nhật. Vui lòng lưu lại.");
+            }
+
             LoadBuildingSelectList(model.BuildingId);
-            return View(model);
+            return View(creating ? nameof(Create) : nameof(Edit), model);
+        }
+
+        public async Task<IActionResult> Types() =>
+            View(await _context.RoomTypes.OrderBy(x => x.Capacity).ToListAsync());
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> UpdatePrice(RoomType model)
+        {
+            if (!ModelState.IsValid || model.MonthlyPrice == null)
+            {
+                TempData["RoomTypeError"] = "Vui lòng nhập đơn giá hợp lệ.";
+                return RedirectToAction(nameof(Types));
+            }
+
+            try
+            {
+                await using var transaction = await _context.Database.BeginTransactionAsync(IsolationLevel.Serializable);
+                var type = await _context.RoomTypes.FindAsync(model.Capacity);
+                if (type == null) return NotFound();
+
+                type.MonthlyPrice = model.MonthlyPrice;
+                await _context.Apartments.Where(x => x.RoomTypeCapacity == type.Capacity)
+                    .ExecuteUpdateAsync(x => x.SetProperty(room => room.RoomPrice, model.MonthlyPrice.Value));
+                await _context.SaveChangesAsync();
+                await transaction.CommitAsync();
+            }
+            catch (Exception ex) when (ex.GetBaseException() is Microsoft.Data.SqlClient.SqlException { Number: 1205 })
+            {
+                TempData["RoomTypeError"] = "Dữ liệu phòng đang được cập nhật. Vui lòng lưu lại.";
+            }
+
+            return RedirectToAction(nameof(Types));
         }
 
         private void LoadBuildingSelectList(int? selectedBuildingId = null)

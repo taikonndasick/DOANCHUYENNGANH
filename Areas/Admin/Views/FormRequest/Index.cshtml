@@ -4,6 +4,9 @@
     Layout = "_AdminLayout";
     var status = ViewBag.Status as string ?? "Chờ duyệt";
 }
+<a asp-controller="Repair" asp-action="Index" class="btn btn-outline-primary mb-3">Công việc sửa chữa</a>
+<a asp-controller="RegistrationPeriod" asp-action="Index" class="btn btn-outline-primary mb-3">Đợt đăng ký và gia hạn</a>
+<a asp-controller="ResidenceContract" asp-action="Index" class="btn btn-outline-primary mb-3">Hợp đồng cư trú</a>
 <div class="container-fluid py-3">
     <div class="card border-0 shadow-sm rounded-4">
         <div class="card-body p-4">
@@ -19,7 +22,10 @@
                         <option selected="@(status=="Chờ duyệt")">Chờ duyệt</option>
                         <option selected="@(status=="Đã duyệt")">Đã duyệt</option>
                         <option selected="@(status=="Từ chối")">Từ chối</option>
-                        <option selected="@(status=="Tất cả")">Tất cả</option>
+                        @foreach (var option in new[] { "Đã tiếp nhận", "Đang xử lý", "Đã đóng", "Đã ghi nhận", "Đã xử lý", "Hết hạn", "Danh sách chờ", "Tất cả" })
+                        {
+                            <option selected="@(status == option)">@option</option>
+                        }
                     </select>
                 </div>
                 <div class="col-md-5"><input name="keyword" value="@ViewBag.Keyword" class="form-control rounded-3" placeholder="Tìm theo sinh viên, loại biểu mẫu, tiêu đề..." /></div>

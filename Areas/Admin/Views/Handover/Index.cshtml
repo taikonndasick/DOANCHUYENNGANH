@@ -1,0 +1,64 @@
+@model IReadOnlyList<QuanLyKTX.Models.RoomHandover>
+@{
+    ViewData["Title"] = "Tài sản và bàn giao";
+    Layout = "_AdminLayout";
+    var assets = (IEnumerable<QuanLyKTX.Models.RoomAsset>)ViewBag.Assets;
+    var residences = (IEnumerable<QuanLyKTX.Models.ResidenceHistory>)ViewBag.CurrentResidences;
+}
+<header class="portal-heading"><div><span class="portal-eyebrow">Quản lý cơ sở vật chất</span><h1>Tài sản và bàn giao</h1><p>Kiểm kê tài sản theo phòng, ghi chỉ số và theo dõi biên bản nhận trả phòng.</p></div></header>
+@if (TempData["HandoverError"] is string error) { <p role="alert" class="text-danger">@error</p> }
+<section class="portal-panel mb-4"><h2 class="h5 mb-3">Tài sản theo phòng</h2>
+<form asp-action="SaveAsset" method="post" class="row g-2 mb-3">
+    <div class="col-md"><label for="apartmentId">Phòng</label><select id="apartmentId" name="ApartmentId" asp-items="ViewBag.Rooms" class="form-select" required></select></div>
+    <div class="col-md"><label for="name">Tên tài sản</label><input id="name" name="Name" class="form-control" required /></div>
+    <div class="col-md"><label for="quantity">Số lượng</label><input id="quantity" name="Quantity" type="number" min="1" class="form-control" required /></div>
+    <div class="col-md"><label for="condition">Tình trạng</label><input id="condition" name="Condition" class="form-control" required /></div>
+    <div class="col-md align-self-end"><button class="btn btn-primary">Thêm tài sản</button></div>
+</form>
+@foreach (var asset in assets)
+{
+    <form asp-action="SaveAsset" method="post" class="d-flex flex-wrap gap-2 align-items-center mb-2">
+        <input type="hidden" name="id" value="@asset.Id" /><input type="hidden" name="ApartmentId" value="@asset.ApartmentId" />
+        <strong>@asset.Apartment?.ApartmentCode</strong>
+        <input name="Name" value="@asset.Name" aria-label="Tên tài sản" required />
+        <input name="Quantity" value="@asset.Quantity" type="number" min="1" aria-label="Số lượng" required />
+        <input name="Condition" value="@asset.Condition" aria-label="Tình trạng" required />
+        <button class="btn btn-outline-primary btn-sm">Lưu</button>
+    </form>
+}
+</section>
+<section class="portal-panel mb-4"><h2 class="h5 mb-3">Lập biên bản trả phòng</h2>
+<form asp-action="RecordCheckout" method="post" class="row g-2 mb-4">
+    <div class="col-md-4"><label for="historyId">Phòng và sinh viên</label><select id="historyId" name="historyId" class="form-select" required>
+        @foreach (var history in residences)
+        {
+            <option value="@history.Id">@history.Apartment?.ApartmentCode · @history.ResidenceContract?.ResidentProfile?.FullName</option>
+        }
+    </select></div>
+    <div class="col-md-2"><label for="out-electricity">Điện</label><input id="out-electricity" name="electricity" type="number" step=".001" min="0" class="form-control" required /></div>
+    <div class="col-md-2"><label for="out-water">Nước</label><input id="out-water" name="water" type="number" step=".001" min="0" class="form-control" required /></div>
+    <div class="col-md-3"><label for="compensation">Bồi thường (đồng)</label><input id="compensation" name="compensation" type="number" step=".01" min="0" value="0" class="form-control" required /></div>
+    <div class="col-12"><label for="out-condition">Tình trạng kiểm kê</label><textarea id="out-condition" name="condition" class="form-control" required></textarea></div>
+    <div><button class="btn btn-primary">Lưu biên bản</button></div>
+</form>
+</section>
+<h2 class="h5 mb-3">Biên bản bàn giao</h2>
+@foreach (var item in Model)
+{
+    <article class="card p-3 mb-2">
+        <strong>@item.ResidenceHistory?.Apartment?.ApartmentCode · @(item.Kind == "CheckIn" ? "Nhận phòng" : "Trả phòng")</strong>
+        <p>Trạng thái: @(item.ConfirmedAt.HasValue ? $"Đã xác nhận bởi {item.ConfirmedBy}, {item.ConfirmedAt:dd/MM/yyyy HH:mm}" : "Chờ xác nhận")</p>
+        <pre>@item.AssetSnapshot</pre>
+        @if (item.DiscrepancyFeedback != null) { <p class="text-warning">Phản hồi cần kiểm tra: @item.DiscrepancyFeedback</p> }
+        <p>Điện: @item.Electricity · Nước: @item.Water</p>
+        @if (item.ConfirmedAt == null)
+        {
+            <form asp-action="RecordMeters" method="post" class="d-flex gap-2">
+                <input type="hidden" name="id" value="@item.Id" />
+                <input name="electricity" value="@item.Electricity" type="number" step=".001" min="0" aria-label="Điện" required />
+                <input name="water" value="@item.Water" type="number" step=".001" min="0" aria-label="Nước" required />
+                <button class="btn btn-outline-primary btn-sm">Lưu chỉ số</button>
+            </form>
+        }
+    </article>
+}

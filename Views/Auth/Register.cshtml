@@ -42,6 +42,20 @@
 
                 <h4 class="section-title"><i class="bi bi-person-vcard me-2"></i>Thông tin sinh viên</h4>
                 <div class="row g-3 mb-4">
+                    <div class="col-md-6"><label asp-for="MaDotDangKy">Đợt đăng ký</label>
+                        <select asp-for="MaDotDangKy" class="form-select" required><option value="">-- Chọn đợt --</option>
+                        @foreach (var period in ViewBag.RegistrationPeriods as IEnumerable<QuanLyKTX.Models.RegistrationPeriod> ?? [])
+                        { <option value="@period.Id">@period.Name · @period.ResidenceStart – @period.ResidenceEnd</option> }
+                        </select><span asp-validation-for="MaDotDangKy" class="text-danger"></span>
+                    </div>
+                    <div class="col-md-6"><label asp-for="MaPhongMongMuon">Phòng mong muốn</label>
+                        <select asp-for="MaPhongMongMuon" class="form-select" required><option value="">-- Chọn phòng đúng giới tính --</option>
+                        @foreach (var room in ViewBag.RegistrationRooms as IEnumerable<QuanLyKTX.Models.Apartment> ?? [])
+                        { <option value="@room.Id">@room.Building?.Name · @room.ApartmentCode · @room.Building?.AllowedGender · @room.ApartmentType · @room.RoomPrice.ToString("N0") đ/người/tháng</option> }
+                        </select><span asp-validation-for="MaPhongMongMuon" class="text-danger"></span>
+                    </div>
+                </div>
+                <div class="row g-3 mb-4">
                     <div class="col-md-4"><label asp-for="StudentCode" class="form-label"></label><input asp-for="StudentCode" class="form-control" maxlength="10" inputmode="numeric" pattern="[0-9]{10}" placeholder="VD: 2380600000" /><span asp-validation-for="StudentCode" class="text-danger"></span></div>
                     <div class="col-md-8"><label asp-for="FullName" class="form-label"></label><input asp-for="FullName" class="form-control" /><span asp-validation-for="FullName" class="text-danger"></span></div>
                     <div class="col-md-4"><label asp-for="DateOfBirth" class="form-label"></label><input asp-for="DateOfBirth" class="form-control" type="date" /><span asp-validation-for="DateOfBirth" class="text-danger"></span></div>

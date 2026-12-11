@@ -27,6 +27,7 @@
 
     <form method="post" enctype="multipart/form-data" class="row g-3">
         @Html.AntiForgeryToken()
+        <div asp-validation-summary="All" class="text-danger"></div>
         <div class="col-md-4">
             <label class="form-label fw-bold">Loại biểu mẫu</label>
             <select name="formType" class="form-select rounded-3">
@@ -39,6 +40,22 @@
         <div class="col-md-8">
             <label class="form-label fw-bold">Tiêu đề</label>
             <input name="title" class="form-control rounded-3" value="@suggestedTitle" />
+        </div>
+        <div id="repair-asset" class="col-12" hidden>
+            <label for="roomAssetId">Thiết bị trong phòng</label>
+            <select id="roomAssetId" name="roomAssetId" class="form-select">
+                <option value="">-- Chọn thiết bị --</option>
+                @foreach (var asset in ViewBag.RepairAssets as IEnumerable<QuanLyKTX.Models.RoomAsset> ?? [])
+                {
+                    <option value="@asset.Id">@asset.Name</option>
+                }
+            </select>
+        </div>
+        <div id="absence-dates" class="col-12" hidden>
+            <label for="absenceFrom">Thời gian đi</label>
+            <input id="absenceFrom" name="absenceFrom" type="datetime-local" class="form-control mb-2" />
+            <label for="absenceUntil">Thời gian về</label>
+            <input id="absenceUntil" name="absenceUntil" type="datetime-local" class="form-control" />
         </div>
         <div class="col-12">
             <label class="form-label fw-bold">Nội dung biểu mẫu</label>
@@ -56,3 +73,23 @@
         </div>
     </form>
 </div>
+
+<script>
+    const typeSelector = document.querySelector('select[name="formType"]');
+    const absenceDates = document.querySelector('#absence-dates');
+    function updateAbsenceDates() {
+        const show = typeSelector.value === 'Tạm vắng';
+        const repair = typeSelector.value === 'Sửa chữa';
+        const assetField = document.querySelector('#repair-asset');
+        assetField.hidden = !repair;
+        assetField.querySelector('select').disabled = !repair;
+        assetField.querySelector('select').required = repair;
+        absenceDates.hidden = !show;
+        for (const input of absenceDates.querySelectorAll('input')) {
+            input.disabled = !show;
+            input.required = show;
+        }
+    }
+    typeSelector.addEventListener('change', updateAbsenceDates);
+    updateAbsenceDates();
+</script>

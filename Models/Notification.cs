@@ -1,10 +1,12 @@
-﻿using System.ComponentModel.DataAnnotations;
+using System.ComponentModel.DataAnnotations;
 
 namespace QuanLyKTX.Models
 {
     public class Notification
     {
         public int Id { get; set; }
+        public int? RecipientResidentId { get; set; }
+        public ResidentProfile? RecipientResident { get; set; }
 
         [Required(ErrorMessage = "Tiêu đề không được để trống")]
         [Display(Name = "Tiêu đề")]

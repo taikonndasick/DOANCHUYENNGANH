@@ -50,6 +50,10 @@ namespace QuanLyKTX.Areas.User.Controllers
             }
 
             if (expectedCheckoutDate == null) ModelState.AddModelError(nameof(expectedCheckoutDate), "Vui lòng chọn ngày trả phòng dự kiến.");
+            if (!await _context.ResidenceContracts.AnyAsync(x => x.ResidentProfileId == resident.Id && x.Status == "Active") ||
+                await _context.Invoices.AnyAsync(x => x.Status != "Paid" && x.Status != "Cancelled" &&
+                    (x.ResidentProfileId == resident.Id || (x.UtilityReading != null && x.UtilityReading.ApartmentId == resident.ApartmentId))))
+                ModelState.AddModelError(string.Empty, "Cần hợp đồng hiệu lực và thanh toán hết công nợ cá nhân/điện nước phòng trước khi gửi đơn.");
             if (string.IsNullOrWhiteSpace(reason)) ModelState.AddModelError(nameof(reason), "Vui lòng nhập lý do trả phòng.");
             if (!ModelState.IsValid) return View();
 

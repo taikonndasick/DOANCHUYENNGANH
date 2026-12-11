@@ -1,0 +1,10 @@
+@{ ViewData["Title"] = "Phát hành hóa đơn tháng"; Layout = "_AdminLayout"; }
+<h1 class="h3">Phát hành hóa đơn tiền phòng theo tháng</h1>
+@if (TempData["Result"] != null) { <p class="alert alert-info">@TempData["Result"]</p> }
+<p>Giá lấy từ hợp đồng đã ký. Hợp đồng có hóa đơn trọn kỳ cũ sẽ được bỏ qua để đối soát, tránh thu trùng.</p>
+<form asp-action="Issue" method="post" class="card p-3">
+    <label>Năm</label><input name="year" type="number" min="2000" max="9998" value="@DateTime.Today.Year" required class="form-control mb-2" />
+    <label>Tháng</label><input name="month" type="number" min="1" max="12" value="@DateTime.Today.Month" required class="form-control mb-2" />
+    <label>Phạm vi</label><select name="buildingId" asp-items="ViewBag.Buildings" class="form-select mb-2"><option value="">Toàn bộ ký túc xá</option></select>
+    <button class="btn btn-primary">Phát hành hóa đơn tháng</button>
+</form>

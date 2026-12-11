@@ -1,0 +1,40 @@
+@model IReadOnlyList<QuanLyKTX.Models.RoomHandover>
+@{
+    ViewData["Title"] = "Biên bản bàn giao";
+    Layout = "_UserLayout";
+}
+<h1 class="h3">Biên bản bàn giao</h1>
+@if (TempData["HandoverError"] is string error) { <p role="alert" class="text-danger">@error</p> }
+@foreach (var item in Model)
+{
+    <article class="card p-3 mb-2">
+        <h2 class="h5">@item.ResidenceHistory?.Apartment?.ApartmentCode · @(item.Kind == "CheckIn" ? "Nhận phòng" : "Trả phòng")</h2>
+        <p>Điện: @item.Electricity · Nước: @item.Water</p>
+        <pre>@item.AssetSnapshot</pre>
+        @if (item.DiscrepancyFeedback != null) { <p class="text-warning">Phản hồi sai lệch: @item.DiscrepancyFeedback</p> }
+        @if (item.ConfirmedAt.HasValue)
+        {
+            <p>Đã xác nhận lúc @item.ConfirmedAt.Value.ToString("dd/MM/yyyy HH:mm")</p>
+            <p>@item.StudentCondition</p>
+        }
+        else if (item.ReadyAt == null)
+        {
+            <p>Chờ ban quản lý ghi chỉ số bàn giao.</p>
+        }
+        else
+        {
+            <form asp-action="Confirm" method="post">
+                <input type="hidden" name="id" value="@item.Id" />
+                <label for="note-@item.Id">Tình trạng từng tài sản sau khi kiểm tra</label>
+                <textarea id="note-@item.Id" name="condition" class="form-control mb-2" required></textarea>
+                <button class="btn btn-primary">Xác nhận biên bản</button>
+            </form>
+            <form asp-action="Feedback" method="post" class="mt-3">
+                <input type="hidden" name="id" value="@item.Id" />
+                <label>Phản hồi sai lệch</label><textarea name="feedback" required maxlength="2000" class="form-control mb-2"></textarea>
+                <button class="btn btn-outline-warning">Gửi phản hồi để kiểm tra lại</button>
+            </form>
+        }
+    </article>
+}
+<a asp-controller="Profile" asp-action="Residence">Về thông tin lưu trú</a>

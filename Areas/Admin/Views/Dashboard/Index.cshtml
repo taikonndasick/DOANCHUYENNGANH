@@ -6,8 +6,21 @@
     .stat-card:hover{transform:translateY(-4px);box-shadow:0 14px 30px rgba(15,76,129,.1)}
     .icon-box{width:48px;height:48px;border-radius:14px;display:flex;align-items:center;justify-content:center;font-size:1.4rem;margin-bottom:1rem}.stat-value{font-size:1.8rem;font-weight:800;color:#0f172a}.stat-label{color:#64748b;font-weight:600}.main-card{background:#fff;border:1px solid #e2e8f0;border-radius:20px;box-shadow:0 8px 22px rgba(15,76,129,.05)}
 </style>
-<div class="container-fluid py-4">
-    <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2"><div><h3 class="fw-bold mb-1">Bảng điều khiển KTX</h3><p class="text-muted mb-0">Tổng quan nhanh hệ thống quản lý cư trú sinh viên.</p></div><a asp-area="Admin" asp-controller="Approval" asp-action="Index" class="btn btn-primary rounded-3"><i class="bi bi-hourglass-split"></i> Xem chờ duyệt</a></div>
+<header class="portal-heading"><div><span class="portal-eyebrow">Không gian quản lý</span><h1>Tổng quan ký túc xá</h1><p>Theo dõi tình hình cư trú, khoản thu và những yêu cầu cần xử lý.</p></div><a asp-area="Admin" asp-controller="Approval" asp-action="Index" class="btn btn-primary">Xem yêu cầu chờ duyệt</a></header>
+<div class="portal-shortcuts">
+    <a class="portal-shortcut" asp-area="Admin" asp-controller="Handover" asp-action="Index"><i class="bi bi-clipboard-check" aria-hidden="true"></i><span><strong>Tài sản và bàn giao</strong><small>Kiểm kê, ghi chỉ số, xác nhận nhận trả phòng</small></span></a>
+    <a class="portal-shortcut" asp-area="Admin" asp-controller="SmartAlert" asp-action="Index"><i class="bi bi-bell" aria-hidden="true"></i><span><strong>Cảnh báo thông minh</strong><small>Xem và theo dõi các vấn đề cần xử lý</small></span></a>
+    <a class="portal-shortcut" asp-area="" asp-controller="DormAssistant" asp-action="Knowledge"><i class="bi bi-journal-bookmark" aria-hidden="true"></i><span><strong>Kho tri thức KTX</strong><small>Nội quy và hướng dẫn đã kiểm duyệt</small></span></a>
+</div>
+<div class="container-fluid p-0">
+    <form method="get" class="d-flex gap-2 flex-wrap mb-3">
+        <select name="buildingId" asp-items="ViewBag.Buildings" class="form-select w-auto"><option value="">Tất cả tòa nhà</option></select>
+        <input name="year" type="number" min="2000" max="9998" value="@ViewBag.Year" placeholder="Năm" class="form-control w-auto" />
+        <input name="month" type="number" min="1" max="12" value="@ViewBag.Month" placeholder="Tháng" class="form-control w-auto" />
+        <button class="btn btn-primary">Lọc thống kê</button>
+    </form>
+    <div class="portal-summary"><span><strong>@ViewBag.TotalBeds</strong> tổng giường</span><span><strong>@ViewBag.FreeBeds</strong> giường trống</span><span><strong>@ViewBag.PendingRepairs</strong> công việc sửa chữa chưa hoàn thành</span></div>
+    <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2"><h2 class="h5 fw-bold mb-0">Tình hình hiện tại</h2></div>
     <div class="row g-4 mb-4">
         <div class="col-xl-3 col-md-6"><div class="stat-card"><div class="icon-box" style="background:#eef2ff;color:#4f46e5"><i class="bi bi-people"></i></div><div class="stat-value">@ViewBag.TotalResidents</div><div class="stat-label">Sinh viên đã duyệt</div><a asp-area="Admin" asp-controller="Resident" asp-action="Index" class="stretched-link"></a></div></div>
         <div class="col-xl-3 col-md-6"><div class="stat-card"><div class="icon-box" style="background:#f0fdf4;color:#16a34a"><i class="bi bi-door-open"></i></div><div class="stat-value">@ViewBag.AvailableRooms</div><div class="stat-label">Phòng còn chỗ</div><a asp-area="Admin" asp-controller="Room" asp-action="Index" class="stretched-link"></a></div></div>
@@ -19,3 +32,50 @@
         <div class="col-lg-4"><div class="main-card p-4"><h5 class="fw-bold mb-3">Thông báo mới nhất</h5>@if(ViewBag.RecentNotifications != null){foreach(var note in ViewBag.RecentNotifications){<div class="border-bottom py-2"><div class="fw-semibold text-truncate">@note.Title</div><small class="text-muted">@note.CreatedAt.ToString("dd/MM HH:mm")</small></div>}}else{<div class="text-muted">Chưa có thông báo.</div>}</div></div>
     </div>
 </div>
+
+@{
+    var revenue = (IReadOnlyList<(string Month, decimal Total)>)ViewBag.Revenue;
+    var maximum = Math.Max(1m, revenue.Max(x => x.Total));
+    var unpaid = (IReadOnlyList<QuanLyKTX.Areas.Admin.Controllers.DashboardController.DebtRow>)ViewBag.Unpaid;
+}
+<section class="portal-panel my-4">
+    <h2 class="h5">Sức chứa và doanh thu</h2>
+    <p>Tỷ lệ lấp đầy, gồm suất giữ: <strong>@ViewBag.OccupancyPercent%</strong> · Còn <strong>@ViewBag.FreeSeats</strong> chỗ.</p>
+    @foreach (var month in revenue)
+    {
+        var width = (100 * month.Total / maximum).ToString("0.##", System.Globalization.CultureInfo.InvariantCulture);
+        <div class="row align-items-center my-2">
+            <span class="col-2">@month.Month</span>
+            <div class="col-6"><div class="progress"><div class="progress-bar" style="width: @width%"></div></div></div>
+            <span class="col">@month.Total.ToString("N0") đ</span>
+        </div>
+    }
+    <h2 class="h5 mt-4">Hóa đơn chưa thanh toán</h2>
+    <table class="table">
+        <thead><tr><th>Mã hóa đơn</th><th>Người đứng tên</th><th>Hạn</th><th>Số tiền</th></tr></thead>
+        <tbody>
+            @foreach (var item in unpaid)
+            {
+                <tr><td><a asp-controller="Invoice" asp-action="Details" asp-route-id="@item.Id">@item.Code</a></td>
+                    <td>@item.Student</td><td>@item.DueDate?.ToString("dd/MM/yyyy")</td><td>@item.Total.ToString("N0") đ</td></tr>
+            }
+        </tbody>
+    </table>
+    <h2 class="h5 mt-4">Kiểm tra điện nước tăng bất thường</h2>
+    <form method="get" class="d-flex gap-2 align-items-center">
+        <label for="increasePercent">Mức tăng so với kỳ trước (%)</label>
+        <input id="increasePercent" name="increasePercent" type="number" class="form-control w-auto" step="0.1" min="0.1" max="10000" value="@ViewBag.IncreasePercent" required />
+        <button class="btn btn-outline-primary">Kiểm tra</button>
+    </form>
+    @if (ViewBag.UtilityAlerts is IReadOnlyList<QuanLyKTX.Areas.Admin.Controllers.DashboardController.MeterRow> alerts)
+    {
+        @if (alerts.Count == 0) { <p>Không có phòng vượt ngưỡng trong các kỳ có dữ liệu so sánh.</p> }
+        else
+        {
+            <ul>@foreach (var item in alerts)
+            {
+                <li>Phòng @item.Room · @item.Period.ToString("MM/yyyy") · @item.Electricity kWh và @item.Water m³</li>
+            }</ul>
+        }
+    }
+</section>

@@ -1,4 +1,4 @@
-﻿using QuanLyKTX.Data;
+using QuanLyKTX.Data;
 using QuanLyKTX.Models;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
@@ -52,7 +52,7 @@ namespace QuanLyKTX.Areas.User.Controllers
 
             // 5. Lấy danh sách thông báo
             ViewBag.Notifications = await _context.Notifications
-                .Where(n => n.IsActive == true)
+                .Where(n => n.IsActive && (n.RecipientResidentId == null || n.RecipientResidentId == resident.Id))
                 .OrderByDescending(n => n.CreatedAt)
                 .Take(5)
                 .ToListAsync();

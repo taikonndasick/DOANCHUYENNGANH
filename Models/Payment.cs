@@ -1,4 +1,4 @@
-﻿using System.ComponentModel.DataAnnotations;
+using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
 
 namespace QuanLyKTX.Models
@@ -15,6 +15,9 @@ namespace QuanLyKTX.Models
 
         [Required]
         public string PaymentMethod { get; set; } = "VietQR"; // VietQR, MoMo, Card
+
+        public int? PayerResidentProfileId { get; set; }
+        public ResidentProfile? PayerResidentProfile { get; set; }
 
         public decimal Amount { get; set; }
 

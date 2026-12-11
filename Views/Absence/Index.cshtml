@@ -1,0 +1,19 @@
+@model IReadOnlyList<QuanLyKTX.Models.DangKyRaVaoTamVang>
+@{ ViewData["Title"] = "Ra vào ngoài giờ và tạm vắng"; }
+<h1 class="h3">Ra vào ngoài giờ và tạm vắng</h1>
+@if (TempData["Error"] != null) { <div class="alert alert-warning">@TempData["Error"]</div> }
+<form asp-action="Create" method="post" class="card p-3 mb-3">
+    <label>Loại đơn</label><select name="type" class="form-select mb-2"><option value="RaSom">Ra sớm</option><option value="VeTre">Về trễ</option><option value="TamVangQuaDem">Tạm vắng qua đêm</option></select>
+    <label>Thời gian bắt đầu</label><input name="from" type="datetime-local" required class="form-control mb-2" />
+    <label>Thời gian quay về</label><input name="until" type="datetime-local" required class="form-control mb-2" />
+    <label>Lý do</label><textarea name="reason" maxlength="1000" required class="form-control mb-2"></textarea>
+    <button class="btn btn-primary">Gửi đơn xin phép</button>
+</form>
+<table class="table"><thead><tr><th>Loại</th><th>Thời gian</th><th>Trạng thái</th><th>Kết quả</th><th></th></tr></thead><tbody>
+@foreach (var item in Model)
+{
+    <tr><td>@item.LoaiDangKy</td><td>@item.ThoiGianBatDau – @item.ThoiGianKetThuc</td><td>@item.TrangThai</td><td>@item.LyDoTuChoi</td><td>
+        @if (item.TrangThai == "ChoDuyet") { <form asp-action="Cancel" method="post"><input name="id" value="@item.MaDangKy" type="hidden" /><button class="btn btn-outline-danger btn-sm">Hủy đơn</button></form> }
+    </td></tr>
+}
+</tbody></table>

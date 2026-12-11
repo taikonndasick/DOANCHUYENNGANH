@@ -5,7 +5,8 @@
     Layout = "_UserLayout";
     var availableRooms = ViewBag.AvailableRooms as List<Apartment> ?? new List<Apartment>();
     var pendingRoomRequest = ViewBag.PendingRoomRequest is bool b && b;
-    var allowedStartDates = ViewBag.AllowedStartDates as List<DateTime> ?? new List<DateTime>();
+    var periods = ViewBag.RegistrationPeriods as List<RegistrationPeriod> ?? [];
+    var contracts = ViewBag.Contracts as List<ResidenceContract> ?? [];
 
     string GetAge(DateTime? birthDate)
     {
@@ -17,10 +18,16 @@
     }
 }
 
+<p class="mt-2"><a asp-area="" asp-controller="DormAssistant" asp-action="Index">Hỏi đáp KTX</a></p>
 <div class="card page-card p-4 mb-4">
     <h3 class="page-title mb-1"><i class="bi bi-house-check text-primary me-2"></i>Thông tin lưu trú</h3>
     <p class="text-muted">Thông tin tòa nhà, phòng ở, bạn cùng phòng và đăng ký phòng nếu sinh viên chưa được phân phòng.</p>
 
+<p class="d-flex flex-wrap gap-3"><a asp-controller="Handover" asp-action="Index">Biên bản bàn giao</a><a asp-controller="Utility" asp-action="Index">Điện nước phòng theo tháng</a></p>
+    @if (Model?.Status is "Đang ở" or "Active")
+    {
+        <p><a asp-action="Transfer">Gửi đơn chuyển phòng</a> · <a asp-action="Renew">Xin gia hạn</a></p>
+    }
     @if (TempData["Success"] != null)
     {
         <div class="alert alert-success rounded-4">@TempData["Success"]</div>
@@ -90,10 +97,10 @@
                     <label class="form-label fw-bold">Đợt lưu trú</label>
                     <select name="startDateOption" id="startDateOption" class="form-select rounded-3" required>
                         <option value="">-- Chọn đợt vào KTX --</option>
-                        @foreach (var start in allowedStartDates)
+                        @foreach (var period in periods)
                         {
-                            <option value="@start.ToString("yyyy-MM-dd")" data-end="@start.AddYears(1).ToString("dd/MM/yyyy")">
-                                Từ @start.ToString("dd/MM/yyyy") đến @start.AddYears(1).ToString("dd/MM/yyyy")
+                            <option value="@period.Id" data-end="@period.ResidenceEnd.ToString("dd/MM/yyyy")">
+                                @period.Name · @period.ResidenceStart.ToString("dd/MM/yyyy") – @period.ResidenceEnd.ToString("dd/MM/yyyy")
                             </option>
                         }
                     </select>
@@ -161,4 +168,34 @@
             </table>
         </div>
     </div>
+}
+
+@if (contracts.Count > 0)
+{
+    <section class="card page-card p-4">
+        <h2 class="h5">Hợp đồng cư trú</h2>
+        @foreach (var contract in contracts)
+        {
+            <p><a asp-action="PrintContract" asp-route-id="@contract.Id">@contract.ContractNumber</a> · @contract.StartDate.ToString("dd/MM/yyyy") – @contract.EndDate.ToString("dd/MM/yyyy") · @(contract.Status switch { "Active" => "Hiệu lực", "Draft" => "Chờ ký", "Closed" => "Đã thanh lý", _ => "Đã hủy" })</p>
+        }
+    </section>
+}
+@if (ViewBag.QueuePosition is int queuePosition)
+{
+    <p>Vị trí hàng chờ theo loại phòng và giới tính: <strong>#@queuePosition</strong>.</p>
+}
+else if (Model != null && Model.ApartmentId == null && !pendingRoomRequest && periods.Count > 0)
+{
+    <section class="card page-card p-4 mt-3">
+        <h2 class="h5">Danh sách chờ khi loại phòng hết chỗ</h2>
+        <form asp-action="JoinWaitlist" method="post" class="row g-2">
+            <div class="col-md-6"><label for="wait-period">Đợt đăng ký</label><select id="wait-period" name="periodId" class="form-select" required>
+                @foreach (var period in periods) { <option value="@period.Id">@period.Name</option> }
+            </select></div>
+            <div class="col-md-4"><label for="wait-capacity">Loại phòng</label><select id="wait-capacity" name="capacity" class="form-select">
+                @foreach (var capacity in new[] { 2, 4, 6, 8 }) { <option value="@capacity">@capacity người</option> }
+            </select></div>
+            <div class="col-md-2 align-self-end"><button class="btn btn-primary">Vào hàng chờ</button></div>
+        </form>
+    </section>
 }

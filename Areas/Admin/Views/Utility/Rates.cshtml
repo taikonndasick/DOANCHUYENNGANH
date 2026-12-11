@@ -1,0 +1,15 @@
+@{
+    ViewData["Title"] = "Giá điện nước";
+    Layout = "_AdminLayout";
+}
+<h1 class="h3">Giá điện nước bậc thang</h1>
+<p>Mỗi dòng nhập mốc tiêu thụ cộng dồn và đơn giá, cách nhau bằng dấu hai chấm. Dùng dấu chấm cho phần thập phân. Bậc cuối dùng dấu * thay mốc.</p>
+<form method="post">
+    <div asp-validation-summary="All" class="text-danger"></div>
+    <label for="electricity">Điện (đồng/kWh)</label>
+    <textarea id="electricity" name="electricity" class="form-control mb-3" rows="6" required>@ViewBag.Electricity</textarea>
+    <label for="water">Nước (đồng/m³)</label>
+    <textarea id="water" name="water" class="form-control mb-3" rows="6" required>@ViewBag.Water</textarea>
+    <button class="btn btn-primary">Lưu giá</button>
+    <a asp-action="Index">Quay lại</a>
+</form>

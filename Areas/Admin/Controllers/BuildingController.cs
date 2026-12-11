@@ -1,3 +1,5 @@
+using System.Data;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using QuanLyKTX.Data;
@@ -6,6 +8,7 @@ using QuanLyKTX.Models;
 namespace QuanLyKTX.Areas.Admin.Controllers
 {
     [Area("Admin")]
+    [Authorize(Roles = "Admin")]
     public class BuildingController : Controller
     {
         private readonly ApplicationDbContext _context;
@@ -40,17 +43,9 @@ namespace QuanLyKTX.Areas.Admin.Controllers
                 query = query.Where(b => b.Status == status);
             }
 
-            // Theo dữ liệu seed: A1, A2, C1 là tòa nam; B1, B2, C2 là tòa nữ.
-            if (!string.IsNullOrWhiteSpace(genderTarget) && genderTarget != "Tất cả")
+            if (genderTarget is "Nam" or "Nữ")
             {
-                if (genderTarget == "Nam")
-                {
-                    query = query.Where(b => b.Code == "A1" || b.Code == "A2" || b.Code == "C1");
-                }
-                else if (genderTarget == "Nữ")
-                {
-                    query = query.Where(b => b.Code == "B1" || b.Code == "B2" || b.Code == "C2");
-                }
+                query = query.Where(b => b.AllowedGender == genderTarget);
             }
 
             var totalCount = await query.CountAsync();
@@ -80,6 +75,9 @@ namespace QuanLyKTX.Areas.Admin.Controllers
         [ValidateAntiForgeryToken]
         public IActionResult Create(Building model)
         {
+            if (model.AllowedGender is not ("Nam" or "Nữ"))
+                ModelState.AddModelError(nameof(model.AllowedGender), "Vui lòng chọn tòa nam hoặc tòa nữ.");
+
             if (ModelState.IsValid)
             {
                 _context.Buildings.Add(model);
@@ -98,14 +96,42 @@ namespace QuanLyKTX.Areas.Admin.Controllers
 
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public IActionResult Edit(Building model)
+        public async Task<IActionResult> Edit(Building model)
         {
-            if (ModelState.IsValid)
+            if (model.AllowedGender is not ("Nam" or "Nữ"))
+                ModelState.AddModelError(nameof(model.AllowedGender), "Vui lòng chọn tòa nam hoặc tòa nữ.");
+
+            try
             {
-                _context.Buildings.Update(model);
-                _context.SaveChanges();
-                return RedirectToAction(nameof(Index));
+                await using var transaction = await _context.Database.BeginTransactionAsync(IsolationLevel.Serializable);
+                var building = await _context.Buildings.FindAsync(model.Id);
+                if (building == null) return NotFound();
+
+                if (building.AllowedGender != model.AllowedGender &&
+                    await _context.ResidentProfiles.AnyAsync(x => x.Apartment != null &&
+                        x.Apartment.BuildingId == model.Id && (x.Gender == null || x.Gender != model.AllowedGender) &&
+                        (x.Status == "Đang ở" || x.Status == "Active" || x.Status == "Chờ thanh toán" || x.Status == "Chờ ký")))
+                    ModelState.AddModelError(nameof(model.AllowedGender), "Tòa nhà đang có sinh viên thuộc nhóm giới tính khác.");
+
+                if (ModelState.IsValid)
+                {
+                    building.Code = model.Code;
+                    building.Name = model.Name;
+                    building.Address = model.Address;
+                    building.TotalFloors = model.TotalFloors;
+                    building.Description = model.Description;
+                    building.Status = model.Status;
+                    building.AllowedGender = model.AllowedGender;
+                    await _context.SaveChangesAsync();
+                    await transaction.CommitAsync();
+                    return RedirectToAction(nameof(Index));
+                }
             }
+            catch (Exception ex) when (ex.GetBaseException() is Microsoft.Data.SqlClient.SqlException { Number: 1205 })
+            {
+                ModelState.AddModelError(string.Empty, "Dữ liệu tòa nhà đang được cập nhật. Vui lòng lưu lại.");
+            }
+
             return View(model);
         }
     }

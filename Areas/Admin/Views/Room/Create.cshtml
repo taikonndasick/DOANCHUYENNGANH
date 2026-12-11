@@ -1,4 +1,4 @@
-﻿@model QuanLyKTX.Models.Apartment
+@model QuanLyKTX.Models.Apartment
 
 @{
     ViewData["Title"] = "Thêm phòng KTX";
@@ -51,17 +51,17 @@
 
                         <div class="row mb-4">
                             <div class="col-md-6">
-                                <label asp-for="ApartmentType" class="form-label fw-bold">
+                                <label asp-for="RoomTypeCapacity" class="form-label fw-bold">
                                     <i class="bi bi-house-door me-1"></i> Loại phòng
                                 </label>
-                                <select asp-for="ApartmentType" class="form-select form-select-lg shadow-none border-2">
+                                <select asp-for="RoomTypeCapacity" class="form-select form-select-lg shadow-none border-2">
                                     <option value="">-- Chọn loại phòng --</option>
-                                    <option value="Phòng 2 người">Phòng 2 người</option>
-                                    <option value="Phòng 4 người">Phòng 4 người</option>
-                                    <option value="Phòng 6 người">Phòng 6 người</option>
-                                    <option value="Phòng 8 người">Phòng 8 người</option>
+                                    <option value="2">Phòng 2 người</option>
+                                    <option value="4">Phòng 4 người</option>
+                                    <option value="6">Phòng 6 người</option>
+                                    <option value="8">Phòng 8 người</option>
                                 </select>
-                                <span asp-validation-for="ApartmentType" class="text-danger small"></span>
+                                <span asp-validation-for="RoomTypeCapacity" class="text-danger small"></span>
                             </div>
 
                             <div class="col-md-6 mt-3 mt-md-0">
@@ -80,30 +80,21 @@
                                 <label asp-for="CurrentOccupancy" class="form-label fw-bold">
                                     <i class="bi bi-person-check me-1"></i> Hiện tại
                                 </label>
-                                <input asp-for="CurrentOccupancy" type="number" min="0"
-                                       class="form-control form-control-lg shadow-none border-2"
-                                       placeholder="0" />
-                                <span asp-validation-for="CurrentOccupancy" class="text-danger small"></span>
+                                <p class="form-control-plaintext mb-0">Hệ thống tự cập nhật</p>
                             </div>
 
                             <div class="col-md-4 mt-3 mt-md-0">
                                 <label asp-for="MaxOccupancy" class="form-label fw-bold">
                                     <i class="bi bi-people me-1"></i> Tối đa
                                 </label>
-                                <input asp-for="MaxOccupancy" type="number" min="1"
-                                       class="form-control form-control-lg shadow-none border-2"
-                                       placeholder="4" />
-                                <span asp-validation-for="MaxOccupancy" class="text-danger small"></span>
+                                <p class="form-control-plaintext mb-0">Theo loại phòng</p><span asp-validation-for="MaxOccupancy" class="text-danger small"></span>
                             </div>
 
                             <div class="col-md-4 mt-3 mt-md-0">
                                 <label asp-for="RoomPrice" class="form-label fw-bold">
                                     <i class="bi bi-cash-coin me-1"></i> Giá phòng
                                 </label>
-                                <input asp-for="RoomPrice" type="number" min="0" step="1000"
-                                       class="form-control form-control-lg shadow-none border-2"
-                                       placeholder="VD: 800000" />
-                                <span asp-validation-for="RoomPrice" class="text-danger small"></span>
+                                <p class="form-control-plaintext mb-0"><a asp-action="Types">Cấu hình giá theo loại phòng</a></p>
                             </div>
                         </div>
 

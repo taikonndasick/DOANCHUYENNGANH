@@ -25,18 +25,73 @@
             @if (Model.FormType == "Đăng ký phòng" && Model.Status == "Chờ duyệt")
             {
                 <div class="alert alert-primary rounded-3">
-                    Với biểu mẫu đăng ký phòng, sinh viên phải thanh toán hóa đơn nhận phòng trước. Sau khi hóa đơn đã thanh toán, admin duyệt thì hệ thống sẽ tự động gán phòng, cập nhật trạng thái sinh viên thành <b>Đang ở</b> và tăng số lượng hiện tại của phòng.
+                    Khi duyệt, hệ thống giữ một suất và tạo hóa đơn nhận phòng. Suất được tự động giải phóng nếu hóa đơn quá hạn.
                 </div>
             }
 
-            @if(Model.Status == "Chờ duyệt"){
+            @if (Model.FormType == "Kiến nghị")
+            {
+                <p>Trạng thái: @Model.Status</p>
+                @if (Model.Status is "Đã tiếp nhận" or "Chờ duyệt" or "Đang xử lý")
+                {
+                    <form asp-action="ReviewFeedback" method="post">
+                        <input type="hidden" name="id" value="@Model.Id" />
+                        @if (Model.Status == "Đang xử lý")
+                        {
+                            <label for="feedback-response">Phản hồi cho sinh viên</label>
+                            <textarea id="feedback-response" name="response" required class="form-control mb-2"></textarea>
+                            <button name="close" value="true" class="btn btn-success">Phản hồi và đóng</button>
+                        }
+                        else
+                        {
+                            <button name="close" value="false" class="btn btn-primary">Bắt đầu xử lý</button>
+                        }
+                    </form>
+                }
+                else if (!string.IsNullOrWhiteSpace(Model.AdminNote))
+                {
+                    <p>@Model.AdminNote</p>
+                }
+            }
+            else if(Model.Status is "Chờ duyệt" or "Danh sách chờ"){
                 <div class="row g-3">
                     <div class="col-md-6">
                         <form asp-action="Approve" method="post" class="border rounded-4 p-3">
                             @Html.AntiForgeryToken()<input type="hidden" name="id" value="@Model.Id" />
+                            @if (Model.Status == "Danh sách chờ")
+                            {
+                                <label for="queuedRoomId">Phòng còn chỗ</label>
+                                <select id="queuedRoomId" name="queuedRoomId" class="form-select mb-2" required>
+                                    <option value="">-- Chọn phòng --</option>
+                                    @foreach (var room in ViewBag.WaitlistRooms as IEnumerable<QuanLyKTX.Models.Apartment> ?? [])
+                                    {
+                                        <option value="@room.Id">@room.ApartmentCode</option>
+                                    }
+                                </select>
+                            }
                             <label class="form-label fw-semibold">Ghi chú xử lý</label>
+                            @if (Model.FormType == "Đăng ký phòng")
+                            {
+                                <label for="maGiuong">Giường được phân</label>
+                                <select id="maGiuong" name="maGiuong" class="form-select mb-2" required>
+                                    <option value="">-- Chọn giường thuộc phòng đăng ký --</option>
+                                    @foreach (var bed in ViewBag.AvailableBeds as IEnumerable<QuanLyKTX.Models.Giuong> ?? [])
+                                    {
+                                        <option value="@bed.MaGiuong">@bed.Phong?.ApartmentCode · Giường @bed.SoGiuong</option>
+                                    }
+                                </select>
+                            }
                             <textarea name="adminNote" class="form-control rounded-3 mb-3" rows="3"></textarea>
-                            <button class="btn btn-success rounded-3">@approveButtonText</button>
+                            @if (Model.FormType == "Sửa chữa")
+                            {
+                                var suggestion = QuanLyKTX.Services.DormQuestionMatching.SuggestRepair(Model.Content);
+                                <p>Gợi ý chuyên môn: @suggestion.Specialty · @suggestion.Priority</p>
+                                <a asp-controller="Repair" asp-action="Index" asp-route-requestId="@Model.Id">Phân công sửa chữa</a>
+                            }
+                            else
+                            {
+                                <button class="btn btn-success rounded-3">@approveButtonText</button>
+                            }
                         </form>
                     </div>
                     <div class="col-md-6">

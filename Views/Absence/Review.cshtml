@@ -1,0 +1,19 @@
+@model IReadOnlyList<QuanLyKTX.Models.DangKyRaVaoTamVang>
+@{ ViewData["Title"] = "Duyệt đơn ra vào"; }
+<h1 class="h3">Duyệt đơn ra vào và tạm vắng</h1>
+<a asp-action="Review" asp-route-activeOnly="true">Danh sách được phép ra/vào hiện tại</a> · <a asp-action="Review">Tất cả đơn</a>
+<table class="table"><thead><tr><th>Sinh viên / Phòng</th><th>Loại / Thời gian</th><th>Lý do</th><th>Trạng thái</th><th></th></tr></thead><tbody>
+@foreach (var item in Model)
+{
+    <tr><td>@item.SinhVien?.FullName / @item.SinhVien?.Apartment?.ApartmentCode</td><td>@item.LoaiDangKy<br />@item.ThoiGianBatDau – @item.ThoiGianKetThuc</td><td>@item.LyDo</td><td>@item.TrangThai</td><td>
+    @if (item.TrangThai == "ChoDuyet" && item.ThoiGianKetThuc > DateTime.Now)
+    {
+        <form asp-action="Decide" method="post"><input type="hidden" name="id" value="@item.MaDangKy" />
+            <input name="reason" maxlength="500" placeholder="Lý do từ chối" class="form-control" />
+            <button name="approve" value="true" class="btn btn-success btn-sm">Duyệt</button>
+            <button name="approve" value="false" class="btn btn-outline-danger btn-sm">Từ chối</button>
+        </form>
+    }
+    </td></tr>
+}
+</tbody></table>

@@ -1,4 +1,4 @@
-﻿@model QuanLyKTX.Models.ResidentProfile
+@model QuanLyKTX.Models.ResidentProfile
 @using Microsoft.AspNetCore.Mvc.Rendering
 
 @{
@@ -44,7 +44,7 @@
                                 <label asp-for="StudentCode" class="form-label fw-bold">
                                     <i class="bi bi-mortarboard me-1"></i> Mã số sinh viên
                                 </label>
-                                <input asp-for="StudentCode" class="form-control form-control-lg shadow-none border-2" maxlength="10" inputmode="numeric" pattern="[0-9]{10}" />
+                                <input asp-for="StudentCode" class="form-control form-control-lg shadow-none border-2" maxlength="10" inputmode="numeric" pattern="[0-9]{10}" required />
                                 <span asp-validation-for="StudentCode" class="text-danger small"></span>
                             </div>
                             <div class="col-md-6">
@@ -83,7 +83,7 @@
                                 <label asp-for="PhoneNumber" class="form-label fw-bold">
                                     <i class="bi bi-telephone me-1"></i> Số điện thoại
                                 </label>
-                                <input asp-for="PhoneNumber" class="form-control form-control-lg shadow-none border-2" maxlength="10" inputmode="numeric" pattern="0[0-9]{9}" />
+                                <input asp-for="PhoneNumber" class="form-control form-control-lg shadow-none border-2" maxlength="10" inputmode="numeric" pattern="0[0-9]{9}" required />
                                 <span asp-validation-for="PhoneNumber" class="text-danger small"></span>
                             </div>
                             <div class="col-md-6">

@@ -1,0 +1,39 @@
+@addTagHelper *, Microsoft.AspNetCore.Mvc.TagHelpers
+@model IReadOnlyList<QuanLyKTX.Models.RepairWorkOrder>
+@{
+    ViewData["Title"] = "Việc sửa chữa được giao";
+    Layout = "_Layout";
+}
+<h1 class="h3">Việc sửa chữa được giao</h1>
+<p class="text-muted">Chỉ hiển thị công việc được phân công cho tài khoản của bạn.</p>
+<p><a asp-area="" asp-controller="DormAssistant" asp-action="Index">Hỏi trợ lý KTX</a></p>
+@if (Model.Count == 0) { <p>Hiện chưa có công việc.</p> }
+@foreach (var work in Model)
+{
+    <article class="card p-3 mb-2">
+        <h2 class="h5">@(work.StudentRequestForm?.Title ?? work.WorkTitle) · @work.Specialty</h2>
+        <p>Phòng @work.StudentRequestForm?.RoomAsset?.Apartment?.ApartmentCode · @work.Status</p>
+        <pre>@(work.StudentRequestForm?.Content ?? work.WorkDescription)</pre>
+        @if (work.StudentRequestForm?.AttachmentPath is string path)
+        {
+            <p><a href="@path">Xem ảnh minh chứng</a></p>
+        }
+        @if (work.Status is "Đã giao" or "Đang xử lý")
+        {
+            <form asp-action="Progress" method="post">
+                <input type="hidden" name="id" value="@work.Id" />
+                @if (work.Status == "Đang xử lý")
+                {
+                    <label for="work-@work.Id">Kết quả sửa chữa</label>
+                    <textarea id="work-@work.Id" name="note" class="form-control mb-2" required></textarea>
+                    <button class="btn btn-success" name="finish" value="true">Báo hoàn thành</button>
+                }
+                else
+                {
+                    <button class="btn btn-primary" name="finish" value="false">Bắt đầu</button>
+                }
+            </form>
+        }
+        else { <p>@work.WorkNote</p> }
+    </article>
+}

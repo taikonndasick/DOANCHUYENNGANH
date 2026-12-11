@@ -1,0 +1,21 @@
+@model IReadOnlyList<QuanLyKTX.Services.DormWorkflowGuide>
+@{
+    ViewData["Title"] = "Hướng dẫn và biểu mẫu KTX";
+    Layout = "~/Areas/User/Views/Shared/_UserLayout.cshtml";
+}
+<header class="portal-heading"><div><span class="portal-eyebrow">Từng bước, rõ ràng, dễ thực hiện</span><h1>Hướng dẫn và biểu mẫu</h1><p>Chọn thủ tục bạn cần. Đọc hướng dẫn, mở biểu mẫu và tự kiểm tra trước khi gửi.</p></div><a asp-action="Index" class="btn btn-outline-primary">Hỏi trợ lý KTX</a></header>
+@if (Model.Count == 0) { <p class="alert alert-info">Chưa có hướng dẫn được duyệt. Vui lòng liên hệ ban quản lý.</p> }
+<div class="guide-grid">
+@{ var number = 0; }
+@foreach (var guide in Model)
+{
+    number++;
+    <section class="guide-card">
+        <span class="guide-number">THỦ TỤC @number.ToString("00")</span>
+        <h2>@guide.Title</h2>
+        <div class="guide-body">@guide.Steps</div>
+        <p class="guide-source">Nguồn: @guide.Source</p>
+        <a href="@guide.Path" class="btn btn-outline-primary">@guide.Title <span aria-hidden="true">↗</span></a>
+    </section>
+}
+</div>

@@ -27,6 +27,7 @@
             <h5 class="fw-bold mb-1 text-dark"><i class="bi bi-door-open-fill me-2 text-primary"></i>Danh sách phòng KTX</h5>
             <small class="text-muted">Tìm kiếm theo phòng, tòa, tầng, loại phòng và trạng thái.</small>
         </div>
+        <a asp-action="Types" class="btn btn-outline-primary btn-sm">Loại phòng và bảng giá</a>
         <a asp-area="Admin" asp-controller="Room" asp-action="Create" class="btn btn-primary btn-sm rounded-pill px-3 shadow-sm"><i class="bi bi-plus-circle me-1"></i>Thêm phòng</a>
     </div>
 
@@ -120,7 +121,10 @@
                                 <td><span class="badge @(emptySlot > 0 ? "bg-info-subtle text-info" : "bg-danger-subtle text-danger") fw-bold">@emptySlot slot</span></td>
                                 <td>@item.RoomPrice.ToString("N0") đ</td>
                                 <td><span class="badge @statusClass badge-room">@item.Status</span></td>
-                                <td class="text-center pe-4"><a asp-action="Edit" asp-route-id="@item.Id" class="btn btn-action btn-outline-warning" title="Sửa phòng"><i class="bi bi-pencil"></i></a></td>
+                                <td class="text-center pe-4">
+                                    <a asp-area="Admin" asp-controller="Bed" asp-action="Index" asp-route-roomId="@item.Id" class="btn btn-sm btn-outline-primary" title="Giường của phòng @item.ApartmentCode">Giường</a>
+                                    <a asp-action="Edit" asp-route-id="@item.Id" class="btn btn-action btn-outline-warning" title="Sửa phòng"><i class="bi bi-pencil"></i></a>
+                                </td>
                             </tr>
                         }
                     }
