@@ -1,7 +1,19 @@
 @model IReadOnlyList<QuanLyKTX.Models.Giuong>
-@{ ViewData["Title"] = "Quản lý giường"; Layout = "_AdminLayout"; }
+@{
+    ViewData["Title"] = "Quản lý giường";
+    Layout = "_AdminLayout";
+    var holds = (IReadOnlyDictionary<int, int>)ViewBag.LegacyHolds;
+}
 <h1 class="h3">Quản lý giường</h1>
-<p><a asp-area="Admin" asp-controller="Room" asp-action="Index" class="btn btn-outline-secondary"><i class="bi bi-arrow-left me-1"></i>Về Phòng KTX</a></p>
+<p><a asp-area="Admin" asp-controller="Room" asp-action="Index" class="btn btn-outline-secondary"><i class="bi bi-arrow-left me-1"></i>Về Phòng KTX</a>
+    @if (ViewBag.OverCapacityFilter == true) { <a asp-action="Index" class="btn btn-outline-secondary">Tất cả phòng</a> }
+    else { <a asp-action="Index" asp-route-overCapacity="true" class="btn btn-outline-secondary">Phòng vượt sức chứa</a> }
+</p>
+@if (holds.Count > 0)
+{
+    <p>Chỗ của hồ sơ cũ được giữ theo phòng. Sau khi kiểm tra thực tế, quản lý có thể xác nhận giường đang trống
+       hoặc <a asp-controller="ResidenceContract" asp-action="Index">ghi nhận hợp đồng và giường đang ở</a>.</p>
+}
 @foreach (var contract in ViewBag.Unassigned as IEnumerable<QuanLyKTX.Models.ResidenceContract> ?? [])
 {
     <form asp-action="AssignExisting" method="post" class="card p-3 mb-2">
@@ -17,9 +29,23 @@
 <table class="table"><thead><tr><th>Phòng</th><th>Giường</th><th>Trạng thái</th><th></th></tr></thead><tbody>
 @foreach (var bed in Model)
 {
-    <tr><td>@bed.Phong?.ApartmentCode</td><td>@bed.SoGiuong</td>
-        <td>@(bed.TrangThai switch { "Trong" => "Trống", "GiuCho" => "Giữ chỗ", "DangO" => "Đang ở", _ => "Bảo trì" })</td>
-        <td>@if (bed.TrangThai is "Trong" or "BaoTri")
+    var reserved = holds.GetValueOrDefault(bed.MaPhong);
+    var overCapacity = bed.Phong != null && bed.Phong.CurrentOccupancy > bed.Phong.MaxOccupancy;
+    <tr><td>@bed.Phong?.ApartmentCode
+        @if (overCapacity) { <small class="d-block text-danger">Vượt sức chứa · cần đối soát</small> }
+        else if (reserved > 0) { <small class="d-block">@reserved chỗ chờ xác nhận</small> }
+        </td><td>@bed.SoGiuong</td>
+        <td>@(bed.TrangThai switch { "Trong" => reserved > 0 && !bed.DaXacNhanTrong ? "Chưa xác nhận vị trí" : "Trống", "GiuCho" => "Giữ chỗ", "Het" => "Đang ở", _ => "Bảo trì" })</td>
+        <td>
+        @if (bed.TrangThai == "Trong" && reserved > 0 && !bed.DaXacNhanTrong && !overCapacity &&
+            bed.Phong != null && bed.Phong.CurrentOccupancy < bed.Phong.MaxOccupancy)
+        {
+            <form asp-action="ConfirmVacant" method="post">
+                <input type="hidden" name="id" value="@bed.MaGiuong" />
+                <button class="btn btn-outline-primary btn-sm">Xác nhận thực tế đang trống</button>
+            </form>
+        }
+        @if (bed.TrangThai == "BaoTri" || (bed.TrangThai == "Trong" && reserved == 0 && !overCapacity))
         {
             <form asp-action="Maintenance" method="post">
                 <input type="hidden" name="id" value="@bed.MaGiuong" />

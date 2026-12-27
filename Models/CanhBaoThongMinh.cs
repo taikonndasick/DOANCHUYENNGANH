@@ -13,4 +13,8 @@ public sealed class CanhBaoThongMinh
     public string? DeXuatXuLy { get; set; }
     [MaxLength(20)] public string TrangThai { get; set; } = "ChuaXuLy";
     public DateTime NgayPhatHien { get; set; } = DateTime.Now;
+    public decimal? ChiSoKyTruoc { get; set; }
+    public decimal? ChiSoKyNay { get; set; }
+    public decimal? NguongTangPhanTram { get; set; }
+    public bool HienThiDienNuoc { get; set; }
 }

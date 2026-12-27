@@ -36,7 +36,6 @@ namespace QuanLyKTX.Areas.User.Controllers
                 // Bạn có thể thông báo lỗi hoặc gán giá trị mặc định để không bị crash
                 ViewBag.FullName = "Tài khoản chưa gán cư dân";
                 ViewBag.TotalUnpaid = 0;
-                ViewBag.ActiveServices = 0;
                 ViewBag.Notifications = new List<Notification>(); // Tránh null cho view
                 return View();
             }
@@ -46,9 +45,6 @@ namespace QuanLyKTX.Areas.User.Controllers
                 .Where(i => i.ResidentProfileId == resident.Id && i.Status == "Unpaid")
                 .SumAsync(i => (decimal?)i.TotalAmount) ?? 0; // Thêm (decimal?) để tránh lỗi nếu không có dòng nào
 
-            // 4. Đếm số lượng dịch vụ đang sử dụng
-            var activeServices = await _context.ServiceBookings
-                .CountAsync(s => s.ResidentProfileId == resident.Id && s.Status == "Active");
 
             // 5. Lấy danh sách thông báo
             ViewBag.Notifications = await _context.Notifications
@@ -60,7 +56,6 @@ namespace QuanLyKTX.Areas.User.Controllers
             // Truyền dữ liệu qua ViewBag
             ViewBag.FullName = resident.FullName;
             ViewBag.TotalUnpaid = totalUnpaid;
-            ViewBag.ActiveServices = activeServices;
 
             return View();
         }

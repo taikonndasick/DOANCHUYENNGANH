@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using QuanLyKTX.Data;
 using QuanLyKTX.Models;
+using QuanLyKTX.Services;
 using System.Data;
 
 namespace QuanLyKTX.Areas.Admin.Controllers
@@ -21,6 +22,7 @@ namespace QuanLyKTX.Areas.Admin.Controllers
         public async Task<IActionResult> Index(string? status = "Chờ duyệt", string? keyword = null)
         {
             var query = _context.StudentRequestForms
+                .Where(x => x.FormType != "RaSom" && x.FormType != "VeTre" && x.FormType != "TamVangQuaDem")
                 .Include(x => x.ResidentProfile)
                 .AsQueryable();
 
@@ -51,11 +53,11 @@ namespace QuanLyKTX.Areas.Admin.Controllers
                 .ThenInclude(r => r!.Apartment)
                 .FirstOrDefaultAsync(x => x.Id == id);
 
-            if (form == null) return NotFound();
-            ViewBag.AvailableBeds = await _context.Giuongs.Include(x => x.Phong)
-                .Where(x => x.TrangThai == "Trong").OrderBy(x => x.MaPhong).ThenBy(x => x.SoGiuong).ToListAsync();
+            if (form == null || form.IsAbsence) return NotFound();
+            ViewBag.AvailableBeds = await QuanLyKTX.Services.BedAllocation.AvailableBeds(_context).Include(x => x.Phong)
+                .OrderBy(x => x.MaPhong).ThenBy(x => x.SoGiuong).ToListAsync();
             if (form.Status == "Danh sách chờ")
-                ViewBag.WaitlistRooms = await _context.Apartments.Where(x => x.RoomTypeCapacity == form.RequestedRoomCapacity &&
+                ViewBag.WaitlistRooms = await QuanLyKTX.Services.BedAllocation.RoomsForAdmission(_context).Where(x => x.RoomTypeCapacity == form.RequestedRoomCapacity &&
                     x.Building!.AllowedGender == form.ResidentProfile!.Gender && x.CurrentOccupancy < x.MaxOccupancy &&
                     x.Status != "Bảo trì" && x.Status != "Ngưng sử dụng").OrderBy(x => x.ApartmentCode).ToListAsync();
 
@@ -64,20 +66,20 @@ namespace QuanLyKTX.Areas.Admin.Controllers
 
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> Approve(int id, string? adminNote, int? queuedRoomId, int? maGiuong)
+        public async Task<IActionResult> Approve(int id, string? adminNote, int? queuedRoomId, int? maGiuong, bool rentReviewed = false)
         {
             var form = await _context.StudentRequestForms
                 .Include(x => x.ResidentProfile)
                 .FirstOrDefaultAsync(x => x.Id == id);
 
-            if (form == null) return NotFound();
+            if (form == null || form.IsAbsence) return NotFound();
             if (form.FormType == "Sửa chữa") return RedirectToAction("Index", "Repair", new { requestId = id });
             if (form.FormType == "Kiến nghị") return Conflict("Dùng luồng xử lý phản ánh.");
 
             if (form.FormType == "Gia hạn") return await ApproveRenewal(form.Id, adminNote);
 
             if (form.FormType == "Trả phòng")
-                return await ApproveCheckout(form.Id, adminNote);
+                return await ApproveCheckout(form.Id, adminNote, rentReviewed);
 
             if (form.FormType == "Chuyển phòng")
                 return await ApproveTransfer(form.Id, adminNote);
@@ -114,7 +116,7 @@ namespace QuanLyKTX.Areas.Admin.Controllers
         public async Task<IActionResult> Reject(int id, string? rejectReason)
         {
             var form = await _context.StudentRequestForms.FindAsync(id);
-            if (form == null) return NotFound();
+            if (form == null || form.IsAbsence) return NotFound();
             if (form.FormType == "Kiến nghị") return Conflict("Dùng luồng xử lý phản ánh.");
 
             if (form.Status is not ("Chờ duyệt" or "Pending" or "Danh sách chờ"))
@@ -203,13 +205,23 @@ namespace QuanLyKTX.Areas.Admin.Controllers
                         x.Status == "Unpaid" && x.DueDate < now))
                     return Failure("Hợp đồng hoặc công nợ hiện không đủ điều kiện gia hạn.");
 
-                var nextMonth = QuanLyKTX.Services.MonthlyBilling.Period(contract.EndDate.AddDays(1));
-                if (period.ResidenceEnd < nextMonth.AddMonths(1).AddDays(-1))
-                    return Failure("Kỳ gia hạn chưa đủ tháng; cần chốt quy tắc thu phí trước khi phát hành hóa đơn.");
+                var nextMonth = MonthlyBilling.Period(contract.EndDate.AddDays(1));
                 contract.EndDate = period.ResidenceEnd;
-                if (!await _context.Invoices.AnyAsync(x => x.ResidenceContractId == contract.Id && x.BillingPeriod == nextMonth &&
-                    x.InvoiceKind == "TienPhong" && x.Status != "Cancelled"))
-                    _context.Invoices.Add(QuanLyKTX.Services.MonthlyBilling.Create(contract, nextMonth));
+                var renewalInvoice = MonthlyBilling.Create(contract, nextMonth);
+                var billedAmount = await _context.Invoices.Where(x => x.ResidenceContractId == contract.Id &&
+                        x.BillingPeriod == nextMonth && x.InvoiceKind == "TienPhong" && x.Status != "Cancelled")
+                    .Select(x => (decimal?)x.TotalAmount).SingleOrDefaultAsync();
+                var legacyBilling = await MonthlyBilling.LegacyRentInvoices(_context.Invoices, contract).AnyAsync();
+                var rentMessage = "Đã gia hạn hợp đồng.";
+                if (billedAmount == null && !legacyBilling)
+                {
+                    _context.Invoices.Add(renewalInvoice);
+                    rentMessage += " Đã lập hóa đơn tiền phòng kỳ mới.";
+                }
+                else if (legacyBilling || billedAmount != renewalInvoice.TotalAmount)
+                {
+                    rentMessage += " Đối soát kỳ đã phát hành với mức tiền phòng sau gia hạn; hóa đơn cũ được giữ nguyên.";
+                }
                 _context.Notifications.Add(new Notification
                 {
                     RecipientResidentId = form.ResidentProfileId,
@@ -218,7 +230,7 @@ namespace QuanLyKTX.Areas.Admin.Controllers
                 });
                 form.Status = "Đã duyệt";
                 form.ReviewedAt = now;
-                form.AdminNote = string.IsNullOrWhiteSpace(adminNote) ? "Đã gia hạn hợp đồng và lập hóa đơn kỳ mới." : adminNote.Trim();
+                form.AdminNote = string.IsNullOrWhiteSpace(adminNote) ? rentMessage : $"{adminNote.Trim()} {rentMessage}";
                 await _context.SaveChangesAsync();
                 await transaction.CommitAsync();
                 TempData["Success"] = form.AdminNote;
@@ -230,7 +242,7 @@ namespace QuanLyKTX.Areas.Admin.Controllers
             }
         }
 
-        private async Task<IActionResult> ApproveCheckout(int id, string? adminNote)
+        private async Task<IActionResult> ApproveCheckout(int id, string? adminNote, bool rentReviewed)
         {
             IActionResult Failure(string message)
             {
@@ -270,9 +282,47 @@ namespace QuanLyKTX.Areas.Admin.Controllers
                 var history = await _context.ResidenceHistories.SingleOrDefaultAsync(x =>
                     x.ResidenceContractId == contract.Id && x.ApartmentId == room.Id && x.MovedOutAt == null);
                 if (history == null) return Failure("Không tìm thấy lượt cư trú đang mở.");
-                if (!await _context.RoomHandovers.AnyAsync(x => x.ResidenceHistoryId == history.Id &&
-                    x.Kind == "CheckOut" && x.ConfirmedAt != null))
+                var handedOverAt = await _context.RoomHandovers.Where(x => x.ResidenceHistoryId == history.Id &&
+                        x.Kind == "CheckOut" && x.ConfirmedAt != null)
+                    .Select(x => (DateTime?)x.CreatedAt).SingleOrDefaultAsync();
+                if (handedOverAt == null)
                     return Failure("Cần biên bản kiểm kê trả phòng trước khi thanh lý.");
+
+                var actualEnd = DateOnly.FromDateTime(handedOverAt.Value);
+                if (actualEnd < contract.StartDate)
+                    return Failure("Ngày bàn giao trả phòng trước ngày bắt đầu hợp đồng. Vui lòng đối soát.");
+                var finalMonth = MonthlyBilling.Period(actualEnd < contract.EndDate ? actualEnd : contract.EndDate);
+                var finalInvoice = MonthlyBilling.Create(contract, finalMonth, actualEnd);
+                var issued = _context.Invoices.Where(x => x.ResidenceContractId == contract.Id &&
+                    x.InvoiceKind == "TienPhong" && x.Status != "Cancelled");
+                var billed = await issued.Where(x => x.BillingPeriod == finalMonth)
+                    .Select(x => (decimal?)x.TotalAmount).SingleOrDefaultAsync();
+                var legacyBilling = await MonthlyBilling.LegacyRentInvoices(_context.Invoices, contract).AnyAsync();
+                var laterBilling = await issued.AnyAsync(x => x.BillingPeriod > finalMonth);
+                var needsReview = legacyBilling || laterBilling || (billed.HasValue && billed.Value != finalInvoice.TotalAmount);
+
+                if (needsReview && (!rentReviewed || string.IsNullOrWhiteSpace(adminNote)))
+                {
+                    return Failure($"{finalInvoice.Description} Tiền phòng kỳ cuối theo số ngày là {finalInvoice.TotalAmount:N0} đ. " +
+                        "Có hóa đơn đã phát hành cần đối soát. Hãy ghi kết quả đối soát và đánh dấu xác nhận trước khi thanh lý.");
+                }
+
+                if (billed == null && !legacyBilling)
+                {
+                    _context.Invoices.Add(finalInvoice);
+                    if (finalInvoice.TotalAmount > 0)
+                    {
+                        _context.Notifications.Add(new Notification
+                        {
+                            RecipientResidentId = resident.Id,
+                            Title = "Hóa đơn tiền phòng kỳ cuối",
+                            Content = finalInvoice.Description!
+                        });
+                        await _context.SaveChangesAsync();
+                        await transaction.CommitAsync();
+                        return Failure("Đã lập hóa đơn tiền phòng kỳ cuối theo ngày bàn giao. Cần thanh toán hóa đơn trước khi thanh lý.");
+                    }
+                }
 
                 var now = DateTime.Now;
                 history.MovedOutAt = now;
@@ -356,7 +406,7 @@ namespace QuanLyKTX.Areas.Admin.Controllers
                 if (bed == null) return Failure("Giường đích không còn trống. Vui lòng gửi lại yêu cầu.");
                 await QuanLyKTX.Services.BedAllocation.Release(_context, contract.MaGiuong);
                 contract.MaGiuong = bed.MaGiuong;
-                bed.TrangThai = "DangO";
+                bed.TrangThai = "Het";
                 history.MovedOutAt = now;
                 history.MoveOutReason = "Chuyển phòng";
                 // Close the existing row before inserting a new open row under the unique index.
@@ -487,34 +537,14 @@ namespace QuanLyKTX.Areas.Admin.Controllers
                 if (queued)
                     currentForm.Content = $"MaPhong: {room.Id}\n{currentForm.Content}";
                 var monthlyPrice = room.RoomPrice;
-                if (startDate.Day != 1 || endDate < new DateTime(startDate.Year, startDate.Month, 1).AddMonths(1).AddDays(-1))
-                    return (false, "Tháng đầu không đủ ngày; cần chốt cách tính phí trước khi phát hành hóa đơn.");
-                var totalAmount = monthlyPrice;
                 var bed = await QuanLyKTX.Services.BedAllocation.Reserve(_context, room.Id, maGiuong);
                 if (bed == null) return (false, "Chọn giường còn trống thuộc đúng phòng đăng ký.");
 
                 resident.ApartmentId = room.Id;
-                resident.Status = totalAmount == 0 ? "Chờ ký" : "Chờ thanh toán";
 
                 room.CurrentOccupancy = currentOccupancy + 1;
                 room.Status = room.CurrentOccupancy >= room.MaxOccupancy ? "Đã đầy" : "Còn chỗ";
 
-                var invoice = new Invoice
-                {
-                    ResidentProfileId = resident.Id,
-                    RoomRegistrationRequestId = currentForm.Id,
-                    InvoiceCode = "INV" + DateTime.Now.Ticks.ToString()[^8..],
-                    TotalAmount = totalAmount,
-                    InvoiceKind = "TienPhong",
-                    BillingPeriod = QuanLyKTX.Services.MonthlyBilling.Period(DateOnly.FromDateTime(startDate)),
-                    ChiTietHoaDons = [new ChiTietHoaDon { TenKhoanThu = "Tiền phòng tháng đầu", SoLuong = 1, DonGia = monthlyPrice, ThanhTien = monthlyPrice }],
-                    CreatedAt = DateTime.Now,
-                    DueDate = DateTime.Now.AddDays(5),
-                    Status = totalAmount == 0 ? "Paid" : "Unpaid",
-                    Description = $"Phí đăng ký nhận phòng {room.ApartmentCode} - tiền phòng tháng đầu {startDate:MM/yyyy} ({monthlyPrice:N0} đ/tháng)"
-                };
-
-                _context.Invoices.Add(invoice);
                 var newContract = new ResidenceContract
                 {
                     ContractNumber = $"KTX-{currentForm.Id:D8}",
@@ -527,7 +557,13 @@ namespace QuanLyKTX.Areas.Admin.Controllers
                     MonthlyPrice = monthlyPrice
                 };
                 _context.ResidenceContracts.Add(newContract);
-                invoice.ResidenceContract = newContract;
+                var invoice = MonthlyBilling.Create(newContract, newContract.StartDate);
+                invoice.InvoiceCode = "INV" + DateTime.Now.Ticks.ToString()[^8..];
+                invoice.RoomRegistrationRequestId = currentForm.Id;
+                invoice.DueDate = DateTime.Now.AddDays(5);
+                invoice.Description += $" Phòng {room.ApartmentCode}, giường {bed.SoGiuong}.";
+                resident.Status = invoice.TotalAmount == 0 ? "Chờ ký" : "Chờ thanh toán";
+                _context.Invoices.Add(invoice);
 
                 currentForm.Status = "Đã duyệt";
                 currentForm.AdminNote = string.IsNullOrWhiteSpace(adminNote)

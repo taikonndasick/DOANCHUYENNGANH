@@ -52,9 +52,9 @@ public class ResidenceContractController(ApplicationDbContext db) : Controller
                     (x.Status == "Draft" || x.Status == "Active")))
                 return Failure("Sinh viên không đủ điều kiện ghi nhận hợp đồng cũ.");
 
-            var bed = await QuanLyKTX.Services.BedAllocation.Reserve(db, resident.ApartmentId.Value, maGiuong);
-            if (bed == null) return Failure("Chọn giường trống đúng phòng sinh viên đang ở.");
-            bed.TrangThai = "DangO";
+            var bed = await QuanLyKTX.Services.BedAllocation.Reserve(db, resident.ApartmentId.Value, maGiuong, resident.Id);
+            if (bed == null) return Failure("Chọn giường chưa phân đúng phòng. Phòng vượt sức chứa cần đối soát trước.");
+            bed.TrangThai = "Het";
             var contract = new ResidenceContract
             {
                 MaGiuong = bed.MaGiuong,
@@ -101,7 +101,7 @@ public class ResidenceContractController(ApplicationDbContext db) : Controller
             var bed = contract.MaGiuong == null ? null : await db.Giuongs.FindAsync(contract.MaGiuong.Value);
             if (bed == null || bed.MaPhong != contract.ApartmentId || bed.TrangThai != "GiuCho")
                 return Failure("Hợp đồng chưa được phân giường hợp lệ.");
-            bed.TrangThai = "DangO";
+            bed.TrangThai = "Het";
             contract.Status = "Active";
             contract.SignedAt = now;
             contract.RecordedByUserId = User.FindFirstValue(ClaimTypes.NameIdentifier);

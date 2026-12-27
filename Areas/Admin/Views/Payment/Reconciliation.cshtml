@@ -1,0 +1,29 @@
+@model List<QuanLyKTX.Models.GiaoDichDoiSoat>
+@{ ViewData["Title"] = "Đối soát SePay"; var page = (int)ViewBag.Page; }
+<h2>Đối soát chuyển khoản SePay</h2>
+<p class="text-muted">Giao dịch khớp được xác nhận tự động. Khoản cần đối soát chưa được tính là đã thu cho hóa đơn; kiểm tra sao kê trước khi xử lý. Mỗi trang tối đa 50 giao dịch.</p>
+<div class="d-flex gap-2 mb-3">
+    <a asp-action="Reconciliation" class="btn btn-outline-primary">Tất cả</a>
+    <a asp-action="Reconciliation" asp-route-status="CanDoiSoat" class="btn btn-outline-warning">Cần đối soát</a>
+    <a asp-action="Reconciliation" asp-route-status="ThanhCong" class="btn btn-outline-success">Khớp thành công</a>
+    <a asp-action="Index" class="btn btn-outline-secondary">Lịch sử thanh toán</a>
+</div>
+<div class="table-responsive bg-white rounded-3">
+<table class="table align-middle">
+    <thead><tr><th>SePay ID</th><th>Môi trường</th><th>Mã thanh toán</th><th>Số tiền</th><th>Hóa đơn</th><th>Kết quả</th><th>Thời gian nhận</th></tr></thead>
+    <tbody>
+    @foreach (var item in Model)
+    {
+        <tr><td>@item.MaGiaoDichSePay</td><td>@item.MoiTruong</td><td class="text-break">@(item.NoiDungThanhToan ?? "Không khớp mã")</td>
+        <td class="text-nowrap">@item.SoTien.ToString("N0") đ</td><td>
+            @if (item.ThanhToan != null) { <a asp-controller="Invoice" asp-action="Details" asp-route-id="@item.ThanhToan.InvoiceId">@item.ThanhToan.Invoice?.InvoiceCode</a> }
+        </td><td><strong>@(item.TrangThai == "ThanhCong" ? "Thành công" : item.TrangThai == "BoQua" ? "Bỏ qua" : "Cần đối soát")</strong><div>@item.LyDo</div></td><td>@item.NgayNhan.ToString("dd/MM/yyyy HH:mm:ss")</td></tr>
+    }
+    @if (Model.Count == 0) { <tr><td colspan="7">Chưa có giao dịch trong bộ lọc này.</td></tr> }
+    </tbody>
+</table>
+</div>
+<div class="d-flex gap-2 mt-3">
+    @if (page > 1) { <a asp-action="Reconciliation" asp-route-status="@ViewBag.Status" asp-route-page="@(page - 1)" class="btn btn-outline-primary">Trang trước</a> }
+    @if (Model.Count == 50) { <a asp-action="Reconciliation" asp-route-status="@ViewBag.Status" asp-route-page="@(page + 1)" class="btn btn-outline-primary">Trang sau</a> }
+</div>

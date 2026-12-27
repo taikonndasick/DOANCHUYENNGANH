@@ -65,21 +65,8 @@
                                 <p class="fw-bold mb-0">@Model.ResidentProfile?.FullName</p>
                             </div>
                         </div>
-                        <div class="col-sm-6">
-                            <label class="text-muted small fw-bold text-uppercase">Dịch vụ liên quan</label>
-                            <div class="d-flex align-items-center mt-1">
-                                <div class="bg-light p-2 rounded-circle me-3">
-                                    <i class="bi bi-box-seam-fill text-secondary"></i>
-                                </div>
-                                <p class="fw-bold mb-0">@(Model.ServiceBooking?.Service?.Name ?? "N/A")</p>
-                            </div>
-                        </div>
                     </div>
-
-                    <div class="p-3 bg-light rounded-3">
-                        <i class="bi bi-link-45deg me-1"></i>
-                        <span class="small">Mã Booking: <strong>#@Model.ServiceBookingId</strong></span>
-                    </div>
+                    <div class="p-3 bg-light rounded-3">@Model.Description</div>
                 </div>
                 <div class="card-footer bg-white border-0 pb-4 ps-4">
                     <a asp-area="Admin" asp-controller="Invoice" asp-action="Index" class="btn btn-outline-secondary rounded-pill px-4">

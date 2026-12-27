@@ -1,0 +1,66 @@
+@model QuanLyKTX.ViewModels.BankCheckoutViewModel
+@{ ViewData["Title"] = "Thanh toán chuyển khoản"; Layout = "_UserLayout"; }
+<div class="payment-page py-3">
+    <a asp-controller="Invoice" asp-action="Details" asp-route-id="@Model.Payment.InvoiceId" class="btn btn-outline-primary mb-3">← Chi tiết hóa đơn</a>
+    @if (Model.Options.Mode == "Test")
+    { <div class="alert alert-warning"><strong>Môi trường thử nghiệm SePay.</strong> Không chuyển tiền thật. Dùng mã bên dưới để tạo giao dịch giả lập trong Test mode.</div> }
+    <div class="card p-3 p-md-4 p-lg-5">
+        <h1>Chuyển khoản thanh toán</h1>
+        <p class="text-muted mb-3">Hóa đơn <strong class="text-break">@Model.Payment.Invoice!.InvoiceCode</strong></p>
+        <div class="payment-layout">
+            <div class="payment-scan">
+                @if (Model.Options.Mode == "Live" && Model.Payment.Invoice!.Status == "Unpaid" && Model.Payment.Status == "Pending")
+                {
+                    <h2>Quét mã bằng ứng dụng ngân hàng</h2>
+                    <img src="@Model.QrUrl" alt="QR chuyển khoản đúng số tiền và mã thanh toán" width="280" height="280" referrerpolicy="no-referrer" />
+                    <small class="text-muted">Kiểm tra người nhận trước khi xác nhận.</small>
+                }
+                else if (Model.Options.Mode == "Test")
+                { <i class="bi bi-qr-code text-primary fs-1" aria-hidden="true"></i><h2 class="mt-2">Phiên thử nghiệm</h2><small>Mã chuyển khoản bên cạnh dùng cho giao dịch giả lập.</small> }
+                else
+                { <i class="bi bi-receipt text-primary fs-1" aria-hidden="true"></i><h2 class="mt-2">Phiên thanh toán</h2><small>Xem trạng thái hóa đơn bên dưới hoặc bên cạnh.</small> }
+            </div>
+            <div>
+                <span class="text-muted small fw-semibold">Số tiền cần chuyển</span>
+                <strong class="payment-amount">@Model.Payment.Amount.ToString("N0") đ</strong>
+                <dl class="payment-facts">
+                    <div><dt>Ngân hàng</dt><dd>@Model.Options.Gateway</dd></div>
+                    <div><dt>Tài khoản nhận</dt><dd>@Model.Options.AccountNumber</dd></div>
+                    <div><dt>Chủ tài khoản</dt><dd>@Model.Options.AccountName</dd></div>
+                </dl>
+                <p class="small text-muted mb-1">Nội dung chuyển khoản</p>
+                <p class="payment-code fw-semibold font-monospace">@Model.Payment.MaThanhToan</p>
+                <div class="alert alert-warning" role="note"><strong>Giữ nguyên số tiền và nội dung.</strong> Nếu một trong hai thông tin sai, hóa đơn vẫn chưa thanh toán.</div>
+                <div id="payment-status" class="alert alert-info" role="status" aria-live="polite">Đang kiểm tra trạng thái thanh toán…</div>
+                <button class="btn btn-outline-primary" type="button" id="check-payment">Kiểm tra lại</button>
+            </div>
+        </div>
+    </div>
+</div>
+@section Scripts {
+<script>
+(() => {
+    const target = document.getElementById('payment-status');
+    let done = false, polling = false, count = 0;
+    async function check() {
+        if (polling) return;
+        polling = true;
+        try {
+            const response = await fetch('@Url.Action("Status", new { id = Model.Payment.Id })', { cache: 'no-store', headers: { 'Accept': 'application/json' } });
+            if (!response.ok || response.redirected) throw new Error();
+            const data = await response.json();
+            done = data.invoiceStatus === 'Paid' || data.invoiceStatus === 'Cancelled' || data.expired;
+            target.className = 'alert ' + (data.invoiceStatus === 'Paid' ? 'alert-success' : data.paymentStatus === 'Review' || done ? 'alert-warning' : 'alert-info');
+            target.textContent = data.invoiceStatus === 'Paid' ? 'Hóa đơn đã được thanh toán. Không chuyển tiền thêm.' :
+                data.invoiceStatus === 'Cancelled' || data.expired ? 'Hóa đơn đã hủy hoặc hết hạn giữ chỗ. Không tiếp tục chuyển tiền.' :
+                data.paymentStatus === 'Review' ? 'Hóa đơn vẫn chưa thanh toán vì giao dịch chưa khớp thông tin thanh toán. Vui lòng giữ chứng từ giao dịch để tra soát; không tự chuyển bù hoặc chuyển lại.' :
+                'Chưa nhận được giao dịch khớp. Trang tự kiểm tra trong khoảng 10 phút; bạn có thể bấm kiểm tra lại.';
+        } catch { target.textContent = 'Chưa kiểm tra được trạng thái. Hãy kiểm tra kết nối hoặc đăng nhập lại; không chuyển tiền lần nữa.'; }
+        finally { polling = false; }
+    }
+    document.getElementById('check-payment').addEventListener('click', check);
+    const timer = setInterval(() => { if (done || ++count > 120) clearInterval(timer); else if (!document.hidden) check(); }, 5000);
+    check();
+})();
+</script>
+}

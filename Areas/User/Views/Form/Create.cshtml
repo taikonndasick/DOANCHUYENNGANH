@@ -51,16 +51,10 @@
                 }
             </select>
         </div>
-        <div id="absence-dates" class="col-12" hidden>
-            <label for="absenceFrom">Thời gian đi</label>
-            <input id="absenceFrom" name="absenceFrom" type="datetime-local" class="form-control mb-2" />
-            <label for="absenceUntil">Thời gian về</label>
-            <input id="absenceUntil" name="absenceUntil" type="datetime-local" class="form-control" />
-        </div>
         <div class="col-12">
             <label class="form-label fw-bold">Nội dung biểu mẫu</label>
             <textarea name="content" rows="16" class="form-control rounded-3" placeholder="Nhập nội dung biểu mẫu...">@defaultContent</textarea>
-            <div class="form-text">Sinh viên có thể chỉnh lại nội dung trước khi gửi. Với khai báo BHYT, nên đính kèm ảnh thẻ BHYT hoặc file PDF minh chứng.</div>
+            <div class="form-text">Sinh viên có thể chỉnh lại nội dung trước khi gửi.</div>
         </div>
         <div class="col-12">
             <label class="form-label fw-bold">File minh chứng nếu có</label>
@@ -76,20 +70,13 @@
 
 <script>
     const typeSelector = document.querySelector('select[name="formType"]');
-    const absenceDates = document.querySelector('#absence-dates');
-    function updateAbsenceDates() {
-        const show = typeSelector.value === 'Tạm vắng';
+    function updateRepairFields() {
         const repair = typeSelector.value === 'Sửa chữa';
         const assetField = document.querySelector('#repair-asset');
         assetField.hidden = !repair;
         assetField.querySelector('select').disabled = !repair;
         assetField.querySelector('select').required = repair;
-        absenceDates.hidden = !show;
-        for (const input of absenceDates.querySelectorAll('input')) {
-            input.disabled = !show;
-            input.required = show;
-        }
     }
-    typeSelector.addEventListener('change', updateAbsenceDates);
-    updateAbsenceDates();
+    typeSelector.addEventListener('change', updateRepairFields);
+    updateRepairFields();
 </script>

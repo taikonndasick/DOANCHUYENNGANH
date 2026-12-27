@@ -49,37 +49,39 @@ namespace QuanLyKTX.Areas.Admin.Controllers
 
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public IActionResult Create(Payment model)
+        public async Task<IActionResult> Create(Payment model)
         {
-            if (model.InvoiceId > 0)
-            {
-                var invoice = _context.Invoices.FirstOrDefault(x => x.Id == model.InvoiceId);
-                if (invoice != null)
-                {
-                    if (invoice.RoomRegistrationRequestId.HasValue || invoice.UtilityReadingId.HasValue)
-                        return Conflict("Vui lòng thanh toán hóa đơn này qua cổng sinh viên.");
-
-                    model.Amount = invoice.TotalAmount;
-
-                    if (model.Status == "Success")
-                    {
-                        invoice.Status = "Paid";
-                        _context.Invoices.Update(invoice);
-                    }
-                }
+            if (!ModelState.IsValid) {
+                ViewBag.Invoices = new SelectList(_context.Invoices.ToList(), "Id", "InvoiceCode", model.InvoiceId);
+                return View(model);
             }
-
-            if (ModelState.IsValid)
-            {
-                _context.Payments.Add(model);
-                _context.SaveChanges();
-                return RedirectToAction("Index");
-            }
-
-            ViewBag.Invoices = new SelectList(_context.Invoices.ToList(), "Id", "InvoiceCode", model.InvoiceId);
-            return View(model);
+            if (model.Status != "Success" || model.PaymentMethod != "Cash")
+                return BadRequest("Chỉ ghi nhận tiền mặt đã thu tại quầy. Chuyển khoản được đối soát qua SePay.");
+            await using var tx = await _context.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable);
+            await QuanLyKTX.Services.PaymentRules.Lock(_context, $"KTX:Invoice:{model.InvoiceId}");
+            var invoice = await _context.Invoices.SingleOrDefaultAsync(x => x.Id == model.InvoiceId);
+            if (invoice == null || invoice.Status != "Unpaid" || invoice.TotalAmount <= 0 ||
+                await _context.Payments.AnyAsync(x => x.InvoiceId == model.InvoiceId && x.Status == "Success"))
+                return Conflict("Hóa đơn không còn đủ điều kiện thu tiền hoặc đã được thanh toán.");
+            if (invoice.RoomRegistrationRequestId.HasValue || invoice.UtilityReadingId.HasValue)
+                return Conflict("Vui lòng ghi nhận tại màn hình chi tiết hóa đơn theo đúng nghiệp vụ.");
+            await QuanLyKTX.Services.PaymentRules.Complete(_context, invoice);
+            _context.Payments.Add(new Payment { InvoiceId = invoice.Id, Amount = invoice.TotalAmount,
+                PaymentMethod = "Cash", Status = "Success", PaidAt = DateTime.Now });
+            await _context.SaveChangesAsync();
+            await tx.CommitAsync();
+            return RedirectToAction(nameof(Index));
         }
 
+        public async Task<IActionResult> Reconciliation(string? status, int page = 1)
+        {
+            page = Math.Max(1, page);
+            var query = _context.GiaoDichDoiSoats.AsNoTracking().Include(x => x.ThanhToan).ThenInclude(x => x!.Invoice).AsQueryable();
+            if (status is "CanDoiSoat" or "ThanhCong" or "BoQua") query = query.Where(x => x.TrangThai == status);
+            ViewBag.Status = status;
+            ViewBag.Page = page;
+            return View(await query.OrderByDescending(x => x.Id).Skip((page - 1) * 50).Take(50).ToListAsync());
+        }
         // GET: Admin/Payment/Details/5
         public async Task<IActionResult> Details(int? id)
         {
@@ -108,19 +110,7 @@ namespace QuanLyKTX.Areas.Admin.Controllers
         // POST: Admin/Payment/Edit/5
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> Edit(int id, Payment payment)
-        {
-            if (id != payment.Id) return NotFound();
-
-            if (ModelState.IsValid)
-            {
-                _context.Update(payment);
-                await _context.SaveChangesAsync();
-                return RedirectToAction(nameof(Index));
-            }
-            return View(payment);
-        }
-
+        public IActionResult Edit(int id, Payment payment) => Conflict("Không sửa trực tiếp chứng từ thanh toán. Hãy đối soát tại hóa đơn.");
         // GET: Admin/Payment/Delete/5
         public async Task<IActionResult> Delete(int? id)
         {
@@ -137,15 +127,6 @@ namespace QuanLyKTX.Areas.Admin.Controllers
         // POST: Admin/Payment/Delete/5
         [HttpPost, ActionName("Delete")]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> DeleteConfirmed(int id)
-        {
-            var payment = await _context.Payments.FindAsync(id);
-            if (payment != null)
-            {
-                _context.Payments.Remove(payment);
-                await _context.SaveChangesAsync();
-            }
-            return RedirectToAction(nameof(Index));
-        }
+        public IActionResult DeleteConfirmed(int id) => Conflict("Không xóa chứng từ thanh toán đã ghi nhận.");
     }
 }

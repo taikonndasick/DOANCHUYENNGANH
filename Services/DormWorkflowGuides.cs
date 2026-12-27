@@ -12,7 +12,7 @@ public static class DormWorkflowGuides
             "2. Chọn ngày trả dự kiến, nhập lý do và tình trạng phòng hiện tại.\n" +
             "3. Kiểm tra thông tin, sau đó tự bấm Gửi yêu cầu.\n" +
             "4. Theo dõi kết quả trong mục Yêu cầu của bạn; phối hợp kiểm kê, bàn giao và đối soát khoản thu với ban quản lý.\n" +
-            "Gửi yêu cầu chưa có nghĩa là đã hoàn tất trả phòng. Tiền cọc và tháng ở không đủ ngày cần được đối soát, chưa có công thức hoàn/thu mặc định.",
+            "Gửi yêu cầu chưa có nghĩa là đã hoàn tất trả phòng. Tiền phòng tháng lẻ được tính theo ngày. Quản lý đối soát hóa đơn đã phát hành, điện nước kỳ cuối và tiền cọc.",
             "Nội quy KTX mẫu 1.0, Điều 11 và 20; biểu mẫu trả phòng hiện hành"),
         new DormWorkflowGuide("transfer", "Mở yêu cầu chuyển phòng", "/User/Profile/Transfer",
             "1. Kiểm tra hợp đồng còn ít nhất 30 ngày, không có hóa đơn cá nhân chưa thanh toán và không có đơn chuyển phòng đang chờ.\n" +

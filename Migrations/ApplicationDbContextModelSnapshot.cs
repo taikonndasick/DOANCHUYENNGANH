@@ -317,8 +317,19 @@ namespace QuanLyKTX.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("MaCanhBao"));
 
+                    b.Property<decimal?>("ChiSoKyNay")
+                        .HasPrecision(18, 3)
+                        .HasColumnType("decimal(18,3)");
+
+                    b.Property<decimal?>("ChiSoKyTruoc")
+                        .HasPrecision(18, 3)
+                        .HasColumnType("decimal(18,3)");
+
                     b.Property<string>("DeXuatXuLy")
                         .HasColumnType("nvarchar(max)");
+
+                    b.Property<bool>("HienThiDienNuoc")
+                        .HasColumnType("bit");
 
                     b.Property<string>("LoaiCanhBao")
                         .IsRequired()
@@ -340,6 +351,10 @@ namespace QuanLyKTX.Migrations
 
                     b.Property<DateTime>("NgayPhatHien")
                         .HasColumnType("datetime2");
+
+                    b.Property<decimal?>("NguongTangPhanTram")
+                        .HasPrecision(7, 2)
+                        .HasColumnType("decimal(7,2)");
 
                     b.Property<string>("NoiDung")
                         .IsRequired()
@@ -378,10 +393,7 @@ namespace QuanLyKTX.Migrations
                     b.Property<int?>("MaChiSo")
                         .HasColumnType("int");
 
-                    b.Property<int?>("MaDichVu")
-                        .HasColumnType("int");
-
-                    b.Property<int>("MaHoaDon")
+                    b.Property<int?>("MaHoaDon")
                         .HasColumnType("int");
 
                     b.Property<decimal>("SoLuong")
@@ -397,73 +409,18 @@ namespace QuanLyKTX.Migrations
                         .HasPrecision(18, 2)
                         .HasColumnType("decimal(18,2)");
 
+                    b.Property<int>("Tier")
+                        .HasColumnType("int");
+
                     b.HasKey("MaChiTiet");
 
                     b.HasIndex("MaChiSo");
 
-                    b.HasIndex("MaDichVu");
-
                     b.HasIndex("MaHoaDon");
 
-                    b.ToTable("ChiTietHoaDons");
-                });
-
-            modelBuilder.Entity("QuanLyKTX.Models.DangKyRaVaoTamVang", b =>
-                {
-                    b.Property<int>("MaDangKy")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("int");
-
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("MaDangKy"));
-
-                    b.Property<string>("LoaiDangKy")
-                        .IsRequired()
-                        .HasMaxLength(20)
-                        .HasColumnType("nvarchar(20)");
-
-                    b.Property<string>("LyDo")
-                        .IsRequired()
-                        .HasMaxLength(1000)
-                        .HasColumnType("nvarchar(1000)");
-
-                    b.Property<string>("LyDoTuChoi")
-                        .HasMaxLength(500)
-                        .HasColumnType("nvarchar(500)");
-
-                    b.Property<string>("MaNguoiDuyet")
-                        .HasMaxLength(450)
-                        .HasColumnType("nvarchar(450)");
-
-                    b.Property<int>("MaSinhVien")
-                        .HasColumnType("int");
-
-                    b.Property<DateTime?>("NgayDuyet")
-                        .HasColumnType("datetime2");
-
-                    b.Property<DateTime>("ThoiGianBatDau")
-                        .HasColumnType("datetime2");
-
-                    b.Property<DateTime>("ThoiGianKetThuc")
-                        .HasColumnType("datetime2");
-
-                    b.Property<string>("TrangThai")
-                        .IsRequired()
-                        .HasMaxLength(20)
-                        .HasColumnType("nvarchar(20)");
-
-                    b.HasKey("MaDangKy");
-
-                    b.HasIndex("MaNguoiDuyet");
-
-                    b.HasIndex("MaSinhVien");
-
-                    b.ToTable("DangKyRaVaoTamVangs", t =>
+                    b.ToTable("ChiTietHoaDons", t =>
                         {
-                            t.HasCheckConstraint("CK_Absence_Status", "[TrangThai] IN (N'ChoDuyet', N'DaDuyet', N'TuChoi', N'DaHuy')");
-
-                            t.HasCheckConstraint("CK_Absence_Time", "[ThoiGianKetThuc] >= [ThoiGianBatDau]");
-
-                            t.HasCheckConstraint("CK_Absence_Type", "[LoaiDangKy] IN (N'RaSom', N'VeTre', N'TamVangQuaDem')");
+                            t.HasCheckConstraint("CK_ChiTietHoaDon_Nguon", "[MaHoaDon] IS NOT NULL OR [MaChiSo] IS NOT NULL");
                         });
                 });
 
@@ -612,51 +569,58 @@ namespace QuanLyKTX.Migrations
                         });
                 });
 
-            modelBuilder.Entity("QuanLyKTX.Models.FormTemplate", b =>
+            modelBuilder.Entity("QuanLyKTX.Models.GiaoDichDoiSoat", b =>
                 {
-                    b.Property<int>("Id")
+                    b.Property<long>("Id")
                         .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<string>("LyDo")
+                        .IsRequired()
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
+
+                    b.Property<long>("MaGiaoDichSePay")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("MaThamChieu")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<int?>("MaThanhToan")
                         .HasColumnType("int");
 
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
-
-                    b.Property<DateTime>("CreatedAt")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("datetime2")
-                        .HasDefaultValueSql("GETDATE()");
-
-                    b.Property<string>("Description")
-                        .HasColumnType("nvarchar(max)");
-
-                    b.Property<string>("Icon")
+                    b.Property<string>("MoiTruong")
                         .IsRequired()
-                        .HasColumnType("nvarchar(max)");
+                        .HasMaxLength(10)
+                        .HasColumnType("nvarchar(10)");
 
-                    b.Property<bool>("IsActive")
-                        .HasColumnType("bit");
+                    b.Property<DateTime>("NgayNhan")
+                        .HasColumnType("datetime2");
 
-                    b.Property<bool>("IsTemporary")
-                        .HasColumnType("bit");
+                    b.Property<string>("NoiDungThanhToan")
+                        .HasMaxLength(40)
+                        .HasColumnType("nvarchar(40)");
 
-                    b.Property<string>("Name")
+                    b.Property<decimal>("SoTien")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<string>("TrangThai")
                         .IsRequired()
-                        .HasColumnType("nvarchar(max)");
-
-                    b.Property<string>("OriginalFileName")
-                        .HasColumnType("nvarchar(max)");
-
-                    b.Property<string>("TemplateFilePath")
-                        .HasColumnType("nvarchar(max)");
-
-                    b.Property<string>("Type")
-                        .IsRequired()
-                        .HasColumnType("nvarchar(450)");
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
 
                     b.HasKey("Id");
 
-                    b.HasIndex("Type");
+                    b.HasIndex("MaThanhToan");
 
-                    b.ToTable("FormTemplates");
+                    b.HasIndex("MoiTruong", "MaGiaoDichSePay")
+                        .IsUnique();
+
+                    b.ToTable("GiaoDichDoiSoats");
                 });
 
             modelBuilder.Entity("QuanLyKTX.Models.Giuong", b =>
@@ -666,6 +630,9 @@ namespace QuanLyKTX.Migrations
                         .HasColumnType("int");
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("MaGiuong"));
+
+                    b.Property<bool>("DaXacNhanTrong")
+                        .HasColumnType("bit");
 
                     b.Property<int>("MaPhong")
                         .HasColumnType("int");
@@ -687,52 +654,8 @@ namespace QuanLyKTX.Migrations
 
                     b.ToTable("Giuongs", t =>
                         {
-                            t.HasCheckConstraint("CK_Giuongs_TrangThai", "[TrangThai] IN (N'Trong', N'GiuCho', N'DangO', N'BaoTri')");
+                            t.HasCheckConstraint("CK_Giuongs_TrangThai", "[TrangThai] IN (N'Trong', N'GiuCho', N'Het', N'BaoTri')");
                         });
-                });
-
-            modelBuilder.Entity("QuanLyKTX.Models.HealthInsuranceDeclaration", b =>
-                {
-                    b.Property<int>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("int");
-
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
-
-                    b.Property<string>("AttachmentPath")
-                        .HasColumnType("nvarchar(max)");
-
-                    b.Property<DateTime>("CreatedAt")
-                        .HasColumnType("datetime2");
-
-                    b.Property<string>("HospitalName")
-                        .HasColumnType("nvarchar(max)");
-
-                    b.Property<string>("InsuranceCode")
-                        .IsRequired()
-                        .HasColumnType("nvarchar(max)");
-
-                    b.Property<string>("OriginalFileName")
-                        .HasColumnType("nvarchar(max)");
-
-                    b.Property<int>("ResidentProfileId")
-                        .HasColumnType("int");
-
-                    b.Property<string>("Status")
-                        .IsRequired()
-                        .HasColumnType("nvarchar(max)");
-
-                    b.Property<DateTime?>("ValidFrom")
-                        .HasColumnType("datetime2");
-
-                    b.Property<DateTime?>("ValidTo")
-                        .HasColumnType("datetime2");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("ResidentProfileId");
-
-                    b.ToTable("HealthInsuranceDeclarations");
                 });
 
             modelBuilder.Entity("QuanLyKTX.Models.Invoice", b =>
@@ -773,9 +696,6 @@ namespace QuanLyKTX.Migrations
                     b.Property<int?>("RoomRegistrationRequestId")
                         .HasColumnType("int");
 
-                    b.Property<int?>("ServiceBookingId")
-                        .HasColumnType("int");
-
                     b.Property<string>("Status")
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
@@ -794,8 +714,6 @@ namespace QuanLyKTX.Migrations
                         .IsUnique()
                         .HasFilter("[RoomRegistrationRequestId] IS NOT NULL");
 
-                    b.HasIndex("ServiceBookingId");
-
                     b.HasIndex("UtilityReadingId")
                         .IsUnique()
                         .HasFilter("[UtilityReadingId] IS NOT NULL");
@@ -805,41 +723,6 @@ namespace QuanLyKTX.Migrations
                         .HasFilter("[ResidenceContractId] IS NOT NULL AND [BillingPeriod] IS NOT NULL AND [Status] <> N'Cancelled'");
 
                     b.ToTable("Invoices");
-                });
-
-            modelBuilder.Entity("QuanLyKTX.Models.MedicalRegistration", b =>
-                {
-                    b.Property<int>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("int");
-
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
-
-                    b.Property<DateTime>("CreatedAt")
-                        .HasColumnType("datetime2");
-
-                    b.Property<string>("Note")
-                        .HasColumnType("nvarchar(max)");
-
-                    b.Property<DateTime?>("PreferredDate")
-                        .HasColumnType("datetime2");
-
-                    b.Property<string>("RegistrationType")
-                        .IsRequired()
-                        .HasColumnType("nvarchar(max)");
-
-                    b.Property<int>("ResidentProfileId")
-                        .HasColumnType("int");
-
-                    b.Property<string>("Status")
-                        .IsRequired()
-                        .HasColumnType("nvarchar(max)");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("ResidentProfileId");
-
-                    b.ToTable("MedicalRegistrations");
                 });
 
             modelBuilder.Entity("QuanLyKTX.Models.NhatKyHeThong", b =>
@@ -944,6 +827,14 @@ namespace QuanLyKTX.Migrations
                     b.Property<int>("InvoiceId")
                         .HasColumnType("int");
 
+                    b.Property<string>("MaThanhToan")
+                        .HasMaxLength(40)
+                        .HasColumnType("nvarchar(40)");
+
+                    b.Property<string>("MoiTruong")
+                        .HasMaxLength(10)
+                        .HasColumnType("nvarchar(10)");
+
                     b.Property<DateTime>("PaidAt")
                         .HasColumnType("datetime2");
 
@@ -964,6 +855,10 @@ namespace QuanLyKTX.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("InvoiceId");
+
+                    b.HasIndex("MaThanhToan")
+                        .IsUnique()
+                        .HasFilter("[MaThanhToan] IS NOT NULL");
 
                     b.HasIndex("PayerResidentProfileId");
 
@@ -1185,41 +1080,6 @@ namespace QuanLyKTX.Migrations
                     b.ToTable("ResidenceHistories");
                 });
 
-            modelBuilder.Entity("QuanLyKTX.Models.ResidentCard", b =>
-                {
-                    b.Property<int>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("int");
-
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
-
-                    b.Property<string>("CardCode")
-                        .IsRequired()
-                        .HasColumnType("nvarchar(450)");
-
-                    b.Property<DateTime?>("ExpiryDate")
-                        .HasColumnType("datetime2");
-
-                    b.Property<DateTime>("IssueDate")
-                        .HasColumnType("datetime2");
-
-                    b.Property<int>("ResidentProfileId")
-                        .HasColumnType("int");
-
-                    b.Property<string>("Status")
-                        .IsRequired()
-                        .HasColumnType("nvarchar(max)");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("CardCode")
-                        .IsUnique();
-
-                    b.HasIndex("ResidentProfileId");
-
-                    b.ToTable("ResidentCards");
-                });
-
             modelBuilder.Entity("QuanLyKTX.Models.ResidentProfile", b =>
                 {
                     b.Property<int>("Id")
@@ -1407,66 +1267,6 @@ namespace QuanLyKTX.Migrations
                         });
                 });
 
-            modelBuilder.Entity("QuanLyKTX.Models.Service", b =>
-                {
-                    b.Property<int>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("int");
-
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
-
-                    b.Property<string>("Description")
-                        .HasColumnType("nvarchar(max)");
-
-                    b.Property<string>("Name")
-                        .IsRequired()
-                        .HasColumnType("nvarchar(max)");
-
-                    b.Property<decimal>("Price")
-                        .HasColumnType("decimal(18,2)");
-
-                    b.Property<string>("Type")
-                        .IsRequired()
-                        .HasColumnType("nvarchar(max)");
-
-                    b.HasKey("Id");
-
-                    b.ToTable("Services");
-                });
-
-            modelBuilder.Entity("QuanLyKTX.Models.ServiceBooking", b =>
-                {
-                    b.Property<int>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("int");
-
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
-
-                    b.Property<DateTime>("BookingDate")
-                        .HasColumnType("datetime2");
-
-                    b.Property<string>("Note")
-                        .HasColumnType("nvarchar(max)");
-
-                    b.Property<int>("ResidentProfileId")
-                        .HasColumnType("int");
-
-                    b.Property<int>("ServiceId")
-                        .HasColumnType("int");
-
-                    b.Property<string>("Status")
-                        .IsRequired()
-                        .HasColumnType("nvarchar(max)");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("ResidentProfileId");
-
-                    b.HasIndex("ServiceId");
-
-                    b.ToTable("ServiceBookings");
-                });
-
             modelBuilder.Entity("QuanLyKTX.Models.StudentRegistration", b =>
                 {
                     b.Property<int>("Id")
@@ -1608,6 +1408,12 @@ namespace QuanLyKTX.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
+                    b.Property<DateTime?>("AbsenceFrom")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("AbsenceUntil")
+                        .HasColumnType("datetime2");
+
                     b.Property<string>("AdminNote")
                         .HasColumnType("nvarchar(max)");
 
@@ -1649,6 +1455,10 @@ namespace QuanLyKTX.Migrations
                     b.Property<DateTime?>("ReviewedAt")
                         .HasColumnType("datetime2");
 
+                    b.Property<string>("ReviewedById")
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)");
+
                     b.Property<int?>("RoomAssetId")
                         .HasColumnType("int");
 
@@ -1668,105 +1478,18 @@ namespace QuanLyKTX.Migrations
 
                     b.HasIndex("ResidentProfileId");
 
+                    b.HasIndex("ReviewedById");
+
                     b.HasIndex("RoomAssetId");
 
                     b.HasIndex("RegistrationPeriodId", "ResidentProfileId")
                         .IsUnique()
                         .HasFilter("[RegistrationPeriodId] IS NOT NULL AND [RenewalContractId] IS NOT NULL");
 
-                    b.ToTable("StudentRequestForms");
-                });
-
-            modelBuilder.Entity("QuanLyKTX.Models.SurveyResponse", b =>
-                {
-                    b.Property<int>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("int");
-
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
-
-                    b.Property<DateTime>("CreatedAt")
-                        .HasColumnType("datetime2");
-
-                    b.Property<string>("Feedback")
-                        .HasColumnType("nvarchar(max)");
-
-                    b.Property<int>("ResidentProfileId")
-                        .HasColumnType("int");
-
-                    b.Property<int>("SatisfactionLevel")
-                        .HasColumnType("int");
-
-                    b.Property<string>("SurveyTitle")
-                        .IsRequired()
-                        .HasColumnType("nvarchar(max)");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("ResidentProfileId");
-
-                    b.ToTable("SurveyResponses");
-                });
-
-            modelBuilder.Entity("QuanLyKTX.Models.User", b =>
-                {
-                    b.Property<string>("Id")
-                        .HasColumnType("nvarchar(450)");
-
-                    b.Property<string>("Password")
-                        .IsRequired()
-                        .HasColumnType("nvarchar(max)");
-
-                    b.Property<string>("Role")
-                        .IsRequired()
-                        .HasColumnType("nvarchar(max)");
-
-                    b.Property<string>("Username")
-                        .IsRequired()
-                        .HasColumnType("nvarchar(max)");
-
-                    b.HasKey("Id");
-
-                    b.ToTable("Users");
-                });
-
-            modelBuilder.Entity("QuanLyKTX.Models.UtilityAlert", b =>
-                {
-                    b.Property<int>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("int");
-
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
-
-                    b.Property<DateTime>("CreatedAt")
-                        .HasColumnType("datetime2");
-
-                    b.Property<decimal>("CurrentUsage")
-                        .HasPrecision(18, 3)
-                        .HasColumnType("decimal(18,3)");
-
-                    b.Property<decimal>("PreviousUsage")
-                        .HasPrecision(18, 3)
-                        .HasColumnType("decimal(18,3)");
-
-                    b.Property<decimal>("ThresholdPercent")
-                        .HasPrecision(7, 2)
-                        .HasColumnType("decimal(7,2)");
-
-                    b.Property<string>("Utility")
-                        .IsRequired()
-                        .HasMaxLength(12)
-                        .HasColumnType("nvarchar(12)");
-
-                    b.Property<int>("UtilityReadingId")
-                        .HasColumnType("int");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("UtilityReadingId", "Utility")
-                        .IsUnique();
-
-                    b.ToTable("UtilityAlerts");
+                    b.ToTable("StudentRequestForms", t =>
+                        {
+                            t.HasCheckConstraint("CK_StudentRequests_Absence", "[FormType] NOT IN (N'RaSom', N'VeTre', N'TamVangQuaDem') OR ([AbsenceFrom] IS NOT NULL AND [AbsenceUntil] IS NOT NULL AND [AbsenceUntil] >= [AbsenceFrom] AND [Status] IN (N'ChoDuyet', N'DaDuyet', N'TuChoi', N'DaHuy'))");
+                        });
                 });
 
             modelBuilder.Entity("QuanLyKTX.Models.UtilityAlertPolicy", b =>
@@ -1790,44 +1513,6 @@ namespace QuanLyKTX.Migrations
                         {
                             Id = 1
                         });
-                });
-
-            modelBuilder.Entity("QuanLyKTX.Models.UtilityInvoiceLine", b =>
-                {
-                    b.Property<int>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("int");
-
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
-
-                    b.Property<decimal>("Amount")
-                        .HasPrecision(18, 2)
-                        .HasColumnType("decimal(18,2)");
-
-                    b.Property<decimal>("Quantity")
-                        .HasPrecision(18, 3)
-                        .HasColumnType("decimal(18,3)");
-
-                    b.Property<int>("Tier")
-                        .HasColumnType("int");
-
-                    b.Property<decimal>("UnitPrice")
-                        .HasPrecision(18, 2)
-                        .HasColumnType("decimal(18,2)");
-
-                    b.Property<string>("Utility")
-                        .IsRequired()
-                        .HasMaxLength(12)
-                        .HasColumnType("nvarchar(12)");
-
-                    b.Property<int>("UtilityReadingId")
-                        .HasColumnType("int");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("UtilityReadingId");
-
-                    b.ToTable("UtilityInvoiceLine");
                 });
 
             modelBuilder.Entity("QuanLyKTX.Models.UtilityRateBand", b =>
@@ -1914,38 +1599,6 @@ namespace QuanLyKTX.Migrations
                         });
                 });
 
-            modelBuilder.Entity("QuanLyKTX.Models.Vehicle", b =>
-                {
-                    b.Property<int>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("int");
-
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
-
-                    b.Property<string>("LicensePlate")
-                        .IsRequired()
-                        .HasColumnType("nvarchar(max)");
-
-                    b.Property<string>("LicensePlateImagePath")
-                        .HasColumnType("nvarchar(max)");
-
-                    b.Property<int>("ResidentProfileId")
-                        .HasColumnType("int");
-
-                    b.Property<string>("Status")
-                        .IsRequired()
-                        .HasColumnType("nvarchar(max)");
-
-                    b.Property<string>("VehicleType")
-                        .HasColumnType("nvarchar(max)");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("ResidentProfileId");
-
-                    b.ToTable("Vehicles");
-                });
-
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRoleClaim<string>", b =>
                 {
                     b.HasOne("Microsoft.AspNetCore.Identity.IdentityRole", null)
@@ -2017,42 +1670,18 @@ namespace QuanLyKTX.Migrations
             modelBuilder.Entity("QuanLyKTX.Models.ChiTietHoaDon", b =>
                 {
                     b.HasOne("QuanLyKTX.Models.UtilityReading", "ChiSoDienNuoc")
-                        .WithMany()
+                        .WithMany("Lines")
                         .HasForeignKey("MaChiSo")
-                        .OnDelete(DeleteBehavior.Restrict);
-
-                    b.HasOne("QuanLyKTX.Models.Service", "DichVu")
-                        .WithMany()
-                        .HasForeignKey("MaDichVu")
                         .OnDelete(DeleteBehavior.Restrict);
 
                     b.HasOne("QuanLyKTX.Models.Invoice", "HoaDon")
                         .WithMany("ChiTietHoaDons")
                         .HasForeignKey("MaHoaDon")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
+                        .OnDelete(DeleteBehavior.Restrict);
 
                     b.Navigation("ChiSoDienNuoc");
 
-                    b.Navigation("DichVu");
-
                     b.Navigation("HoaDon");
-                });
-
-            modelBuilder.Entity("QuanLyKTX.Models.DangKyRaVaoTamVang", b =>
-                {
-                    b.HasOne("Microsoft.AspNetCore.Identity.IdentityUser", null)
-                        .WithMany()
-                        .HasForeignKey("MaNguoiDuyet")
-                        .OnDelete(DeleteBehavior.Restrict);
-
-                    b.HasOne("QuanLyKTX.Models.ResidentProfile", "SinhVien")
-                        .WithMany()
-                        .HasForeignKey("MaSinhVien")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
-
-                    b.Navigation("SinhVien");
                 });
 
             modelBuilder.Entity("QuanLyKTX.Models.DisciplineRecord", b =>
@@ -2066,6 +1695,16 @@ namespace QuanLyKTX.Migrations
                     b.Navigation("ResidenceContract");
                 });
 
+            modelBuilder.Entity("QuanLyKTX.Models.GiaoDichDoiSoat", b =>
+                {
+                    b.HasOne("QuanLyKTX.Models.Payment", "ThanhToan")
+                        .WithMany()
+                        .HasForeignKey("MaThanhToan")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("ThanhToan");
+                });
+
             modelBuilder.Entity("QuanLyKTX.Models.Giuong", b =>
                 {
                     b.HasOne("QuanLyKTX.Models.Apartment", "Phong")
@@ -2075,17 +1714,6 @@ namespace QuanLyKTX.Migrations
                         .IsRequired();
 
                     b.Navigation("Phong");
-                });
-
-            modelBuilder.Entity("QuanLyKTX.Models.HealthInsuranceDeclaration", b =>
-                {
-                    b.HasOne("QuanLyKTX.Models.ResidentProfile", "ResidentProfile")
-                        .WithMany()
-                        .HasForeignKey("ResidentProfileId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-
-                    b.Navigation("ResidentProfile");
                 });
 
             modelBuilder.Entity("QuanLyKTX.Models.Invoice", b =>
@@ -2106,10 +1734,6 @@ namespace QuanLyKTX.Migrations
                         .HasForeignKey("RoomRegistrationRequestId")
                         .OnDelete(DeleteBehavior.Restrict);
 
-                    b.HasOne("QuanLyKTX.Models.ServiceBooking", "ServiceBooking")
-                        .WithMany()
-                        .HasForeignKey("ServiceBookingId");
-
                     b.HasOne("QuanLyKTX.Models.UtilityReading", "UtilityReading")
                         .WithOne()
                         .HasForeignKey("QuanLyKTX.Models.Invoice", "UtilityReadingId")
@@ -2121,20 +1745,7 @@ namespace QuanLyKTX.Migrations
 
                     b.Navigation("RoomRegistrationRequest");
 
-                    b.Navigation("ServiceBooking");
-
                     b.Navigation("UtilityReading");
-                });
-
-            modelBuilder.Entity("QuanLyKTX.Models.MedicalRegistration", b =>
-                {
-                    b.HasOne("QuanLyKTX.Models.ResidentProfile", "ResidentProfile")
-                        .WithMany()
-                        .HasForeignKey("ResidentProfileId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-
-                    b.Navigation("ResidentProfile");
                 });
 
             modelBuilder.Entity("QuanLyKTX.Models.NhatKyHeThong", b =>
@@ -2249,17 +1860,6 @@ namespace QuanLyKTX.Migrations
                     b.Navigation("ResidenceContract");
                 });
 
-            modelBuilder.Entity("QuanLyKTX.Models.ResidentCard", b =>
-                {
-                    b.HasOne("QuanLyKTX.Models.ResidentProfile", "ResidentProfile")
-                        .WithMany("ResidentCards")
-                        .HasForeignKey("ResidentProfileId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-
-                    b.Navigation("ResidentProfile");
-                });
-
             modelBuilder.Entity("QuanLyKTX.Models.ResidentProfile", b =>
                 {
                     b.HasOne("QuanLyKTX.Models.Apartment", "Apartment")
@@ -2296,25 +1896,6 @@ namespace QuanLyKTX.Migrations
                         .IsRequired();
 
                     b.Navigation("ResidenceHistory");
-                });
-
-            modelBuilder.Entity("QuanLyKTX.Models.ServiceBooking", b =>
-                {
-                    b.HasOne("QuanLyKTX.Models.ResidentProfile", "ResidentProfile")
-                        .WithMany("ServiceBookings")
-                        .HasForeignKey("ResidentProfileId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-
-                    b.HasOne("QuanLyKTX.Models.Service", "Service")
-                        .WithMany()
-                        .HasForeignKey("ServiceId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-
-                    b.Navigation("ResidentProfile");
-
-                    b.Navigation("Service");
                 });
 
             modelBuilder.Entity("QuanLyKTX.Models.StudentRegistration", b =>
@@ -2376,6 +1957,11 @@ namespace QuanLyKTX.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
+                    b.HasOne("Microsoft.AspNetCore.Identity.IdentityUser", null)
+                        .WithMany()
+                        .HasForeignKey("ReviewedById")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("QuanLyKTX.Models.RoomAsset", "RoomAsset")
                         .WithMany()
                         .HasForeignKey("RoomAssetId")
@@ -2392,37 +1978,6 @@ namespace QuanLyKTX.Migrations
                     b.Navigation("RoomAsset");
                 });
 
-            modelBuilder.Entity("QuanLyKTX.Models.SurveyResponse", b =>
-                {
-                    b.HasOne("QuanLyKTX.Models.ResidentProfile", "ResidentProfile")
-                        .WithMany()
-                        .HasForeignKey("ResidentProfileId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-
-                    b.Navigation("ResidentProfile");
-                });
-
-            modelBuilder.Entity("QuanLyKTX.Models.UtilityAlert", b =>
-                {
-                    b.HasOne("QuanLyKTX.Models.UtilityReading", "UtilityReading")
-                        .WithMany("Alerts")
-                        .HasForeignKey("UtilityReadingId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-
-                    b.Navigation("UtilityReading");
-                });
-
-            modelBuilder.Entity("QuanLyKTX.Models.UtilityInvoiceLine", b =>
-                {
-                    b.HasOne("QuanLyKTX.Models.UtilityReading", null)
-                        .WithMany("Lines")
-                        .HasForeignKey("UtilityReadingId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-                });
-
             modelBuilder.Entity("QuanLyKTX.Models.UtilityReading", b =>
                 {
                     b.HasOne("QuanLyKTX.Models.Apartment", "Apartment")
@@ -2432,17 +1987,6 @@ namespace QuanLyKTX.Migrations
                         .IsRequired();
 
                     b.Navigation("Apartment");
-                });
-
-            modelBuilder.Entity("QuanLyKTX.Models.Vehicle", b =>
-                {
-                    b.HasOne("QuanLyKTX.Models.ResidentProfile", "ResidentProfile")
-                        .WithMany("Vehicles")
-                        .HasForeignKey("ResidentProfileId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-
-                    b.Navigation("ResidentProfile");
                 });
 
             modelBuilder.Entity("QuanLyKTX.Models.Apartment", b =>
@@ -2460,15 +2004,6 @@ namespace QuanLyKTX.Migrations
                     b.Navigation("ChiTietHoaDons");
                 });
 
-            modelBuilder.Entity("QuanLyKTX.Models.ResidentProfile", b =>
-                {
-                    b.Navigation("ResidentCards");
-
-                    b.Navigation("ServiceBookings");
-
-                    b.Navigation("Vehicles");
-                });
-
             modelBuilder.Entity("QuanLyKTX.Models.StudentRegistration", b =>
                 {
                     b.Navigation("Documents");
@@ -2476,8 +2011,6 @@ namespace QuanLyKTX.Migrations
 
             modelBuilder.Entity("QuanLyKTX.Models.UtilityReading", b =>
                 {
-                    b.Navigation("Alerts");
-
                     b.Navigation("Lines");
                 });
 #pragma warning restore 612, 618

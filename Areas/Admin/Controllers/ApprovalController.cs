@@ -1,4 +1,4 @@
-﻿using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using QuanLyKTX.Data;
@@ -29,9 +29,6 @@ namespace QuanLyKTX.Areas.Admin.Controllers
                 PendingFormCount = await _context.StudentRequestForms
                     .CountAsync(x => pendingStatuses.Contains(x.Status)),
 
-                PendingVehicleCount = await _context.Vehicles
-                    .CountAsync(x => pendingStatuses.Contains(x.Status)),
-
                 PendingStudentRegistrations = await _context.StudentRegistrations
                     .Where(x => x.Status == "Chờ duyệt")
                     .OrderByDescending(x => x.SubmittedAt)
@@ -56,20 +53,6 @@ namespace QuanLyKTX.Areas.Admin.Controllers
                         Subtitle = x.ResidentProfile != null ? x.ResidentProfile.FullName : "Chưa có thông tin sinh viên",
                         Status = x.Status,
                         CreatedAt = x.CreatedAt
-                    })
-                    .Take(5)
-                    .ToListAsync(),
-
-                PendingVehicles = await _context.Vehicles
-                    .Where(x => pendingStatuses.Contains(x.Status))
-                    .OrderByDescending(x => x.Id)
-                    .Select(x => new ApprovalListItemViewModel
-                    {
-                        Id = x.Id,
-                        Title = x.LicensePlate,
-                        Subtitle = x.ResidentProfile != null ? x.ResidentProfile.FullName : "Chưa có thông tin sinh viên",
-                        Status = x.Status,
-                        CreatedAt = null
                     })
                     .Take(5)
                     .ToListAsync()

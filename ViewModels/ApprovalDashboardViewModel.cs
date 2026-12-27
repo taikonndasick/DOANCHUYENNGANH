@@ -4,13 +4,11 @@ namespace QuanLyKTX.ViewModels
     {
         public int PendingStudentRegistrationCount { get; set; }
         public int PendingFormCount { get; set; }
-        public int PendingVehicleCount { get; set; }
+        public int TotalPending => PendingStudentRegistrationCount + PendingFormCount;
 
-        public int TotalPending => PendingStudentRegistrationCount + PendingFormCount + PendingVehicleCount;
 
         public List<ApprovalListItemViewModel> PendingStudentRegistrations { get; set; } = new();
         public List<ApprovalListItemViewModel> PendingForms { get; set; } = new();
-        public List<ApprovalListItemViewModel> PendingVehicles { get; set; } = new();
     }
 
     public class ApprovalListItemViewModel

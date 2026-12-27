@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using QuanLyKTX.Data;
+using QuanLyKTX.Services;
 
 namespace QuanLyKTX.Areas.Admin.Controllers
 {
@@ -22,18 +23,19 @@ namespace QuanLyKTX.Areas.Admin.Controllers
             ViewBag.Buildings = new Microsoft.AspNetCore.Mvc.Rendering.SelectList(await _context.Buildings.OrderBy(x => x.Name).ToListAsync(), "Id", "Name", buildingId);
             ViewBag.Year = year; ViewBag.Month = month;
             ViewBag.TotalResidents = await residents.CountAsync();
-            ViewBag.TotalVehicles = _context.Vehicles.Count(x => x.Status == "Active" || x.Status == "Đã duyệt");
             ViewBag.PendingRegistrations = _context.StudentRegistrations.Count(x => x.Status == "Chờ duyệt");
-            ViewBag.PendingVehicles = _context.Vehicles.Count(x => x.Status == "Chờ duyệt" || x.Status == "Pending");
             ViewBag.PendingForms = await _context.StudentRequestForms.CountAsync(x => x.Status == "Chờ duyệt" &&
                 (buildingId == null || x.ResidentProfile!.Apartment!.BuildingId == buildingId));
             ViewBag.UnpaidInvoices = await invoices.CountAsync(x => x.Status == "Unpaid");
             ViewBag.TotalRooms = await rooms.CountAsync();
-            ViewBag.AvailableRooms = await rooms.CountAsync(x => x.Status != "Bảo trì" && x.Status != "Ngưng sử dụng" &&
-                _context.Giuongs.Any(b => b.MaPhong == x.Id && b.TrangThai == "Trong"));
+            var admissionRooms = BedAllocation.RoomsForAdmission(_context);
+            ViewBag.AvailableRooms = await rooms.CountAsync(x => admissionRooms.Any(r => r.Id == x.Id));
             ViewBag.TotalBeds = await _context.Giuongs.CountAsync(x => buildingId == null || x.Phong!.BuildingId == buildingId);
-            ViewBag.FreeBeds = await _context.Giuongs.CountAsync(x => x.TrangThai == "Trong" &&
-                (buildingId == null || x.Phong!.BuildingId == buildingId));
+            ViewBag.FreeBeds = await BedAllocation.AvailableBeds(_context)
+                .CountAsync(x => buildingId == null || x.Phong!.BuildingId == buildingId);
+            ViewBag.UnassignedBeds = await BedAllocation.Unassigned(_context)
+                .CountAsync(x => buildingId == null || x.Apartment!.BuildingId == buildingId);
+            ViewBag.OverCapacityRooms = await rooms.CountAsync(x => x.CurrentOccupancy > x.MaxOccupancy);
             ViewBag.PendingRepairs = await _context.RepairWorkOrders.CountAsync(x => x.Status != "Hoàn thành" && x.Status != "Đã đóng" &&
                 (buildingId == null || x.StudentRequestForm!.RoomAsset!.Apartment!.BuildingId == buildingId));
             ViewBag.RecentNotifications = _context.Notifications.OrderByDescending(n => n.CreatedAt).Take(3).ToList();

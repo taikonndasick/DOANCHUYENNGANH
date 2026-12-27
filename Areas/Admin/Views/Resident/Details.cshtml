@@ -94,49 +94,6 @@
                     </div>
                 </div>
 
-                <div class="col-lg-4">
-                    <div class="card border-0 shadow-sm rounded-4 h-100">
-                        <div class="card-body p-4">
-                            <h6 class="fw-bold mb-3"><i class="bi bi-car-front text-info me-2"></i>Phương tiện</h6>
-                            @if (Model.Vehicles != null && Model.Vehicles.Any())
-                            {
-                                foreach (var vehicle in Model.Vehicles)
-                                {
-                                    <div class="d-flex justify-content-between align-items-center border-bottom py-2">
-                                        <div><div class="fw-bold">@vehicle.LicensePlate</div><small class="text-muted">@vehicle.VehicleType</small></div>
-                                        <span class="badge bg-primary-subtle text-primary rounded-pill">@vehicle.Status</span>
-                                    </div>
-                                }
-                            }
-                            else
-                            {
-                                <div class="text-muted">Không có phương tiện đăng ký.</div>
-                            }
-                        </div>
-                    </div>
-                </div>
-
-                <div class="col-lg-4">
-                    <div class="card border-0 shadow-sm rounded-4 h-100">
-                        <div class="card-body p-4">
-                            <h6 class="fw-bold mb-3"><i class="bi bi-person-badge text-success me-2"></i>Thẻ KTX</h6>
-                            @if (Model.ResidentCards != null && Model.ResidentCards.Any())
-                            {
-                                foreach (var card in Model.ResidentCards)
-                                {
-                                    <div class="d-flex justify-content-between align-items-center border-bottom py-2">
-                                        <div><div class="fw-bold text-success">@card.CardCode</div><small class="text-muted">Cấp: @card.IssueDate.ToString("dd/MM/yyyy")</small></div>
-                                        <span class="badge @(card.Status == "Active" ? "bg-success" : "bg-danger") rounded-pill">@(card.Status == "Active" ? "Hoạt động" : "Bị khóa")</span>
-                                    </div>
-                                }
-                            }
-                            else
-                            {
-                                <div class="text-muted">Chưa được cấp thẻ KTX.</div>
-                            }
-                        </div>
-                    </div>
-                </div>
             </div>
         </section>
     </div>

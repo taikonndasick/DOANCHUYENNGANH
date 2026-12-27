@@ -39,7 +39,7 @@ public static class UtilityPricing
     private static bool Parse(string value, out decimal amount) =>
         decimal.TryParse(value, NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out amount);
 
-    public static IEnumerable<UtilityInvoiceLine> Calculate(decimal usage, IEnumerable<UtilityRateBand> bands)
+    public static IEnumerable<ChiTietHoaDon> Calculate(decimal usage, IEnumerable<UtilityRateBand> bands)
     {
         decimal previous = 0;
         foreach (var band in bands.OrderBy(x => x.Tier))
@@ -47,13 +47,13 @@ public static class UtilityPricing
             var upper = Math.Min(usage, band.UpperLimit ?? usage);
             var quantity = upper - previous;
             if (quantity <= 0) yield break;
-            yield return new UtilityInvoiceLine
+            yield return new ChiTietHoaDon
             {
-                Utility = band.Utility,
+                TenKhoanThu = band.Utility,
                 Tier = band.Tier,
-                Quantity = quantity,
-                UnitPrice = band.UnitPrice,
-                Amount = decimal.Round(quantity * band.UnitPrice, 2, MidpointRounding.AwayFromZero)
+                SoLuong = quantity,
+                DonGia = band.UnitPrice,
+                ThanhTien = decimal.Round(quantity * band.UnitPrice, 2, MidpointRounding.AwayFromZero)
             };
             previous = upper;
         }

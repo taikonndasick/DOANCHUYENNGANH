@@ -1,6 +1,7 @@
 using System.Data;
 using Microsoft.EntityFrameworkCore;
 using QuanLyKTX.Data;
+using QuanLyKTX.Models;
 
 namespace QuanLyKTX.Services;
 
@@ -37,7 +38,7 @@ public sealed class RoomHoldExpiryWorker(
                 x.ConfirmedAt == null && x.ReadyAt <= confirmationDeadline)
             .ExecuteUpdateAsync(set => set
                 .SetProperty(x => x.ConfirmedAt, now)
-                .SetProperty(x => x.ConfirmedBy, "Hệ thống")
+                .SetProperty(x => x.ConfirmedBy, RoomHandover.SystemConfirmation)
                 .SetProperty(x => x.StudentCondition, "Mặc định theo biên bản sau 48 giờ."), cancellationToken);
 
         var expiredIds = await db.Invoices
@@ -48,6 +49,7 @@ public sealed class RoomHoldExpiryWorker(
         {
             db.ChangeTracker.Clear();
             await using var transaction = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable, cancellationToken);
+            await PaymentRules.Lock(db, $"KTX:Invoice:{id}", cancellationToken);
             var invoice = await db.Invoices
                 .Include(x => x.ResidentProfile).ThenInclude(r => r!.Apartment)
                 .Include(x => x.RoomRegistrationRequest)

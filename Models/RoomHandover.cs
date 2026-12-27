@@ -29,6 +29,17 @@ public class RoomHandover
     [MaxLength(450)]
     public string? RecordedBy { get; set; }
     public DateTime? ReadyAt { get; set; }
+    public const string SystemConfirmation = "Hệ thống";
+
+    public string ConfirmationLabel => (ConfirmedAt.HasValue, Kind, ConfirmedBy) switch
+    {
+        (false, _, _) => "Chờ xác nhận",
+        (true, "CheckIn", SystemConfirmation) => "Hết hạn phản hồi",
+        (true, "CheckIn", null or "") => "Đã ghi nhận",
+        (true, "CheckIn", _) => "Sinh viên đã xác nhận",
+        _ => "Quản lý đã kiểm kê"
+    };
+
     public DateTime? ConfirmedAt { get; set; }
     [MaxLength(450)]
     public string? ConfirmedBy { get; set; }

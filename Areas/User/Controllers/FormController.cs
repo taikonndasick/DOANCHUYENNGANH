@@ -28,9 +28,9 @@ namespace QuanLyKTX.Areas.User.Controllers
             return RedirectToAction(nameof(Templates));
         }
 
-        public async Task<IActionResult> Templates(string? keyword = null, string? type = null)
+        public IActionResult Templates(string? keyword = null, string? type = null)
         {
-            var query = _context.FormTemplates.Where(x => x.IsActive);
+            var query = GetDefaultTemplates().Where(x => x.IsActive);
 
             if (!string.IsNullOrWhiteSpace(keyword))
             {
@@ -45,15 +45,10 @@ namespace QuanLyKTX.Areas.User.Controllers
                 query = query.Where(x => x.Type == type);
             }
 
-            var templates = await query
+            var templates = query
                 .OrderBy(x => x.Type)
                 .ThenBy(x => x.Name)
-                .ToListAsync();
-
-            if (!templates.Any() && string.IsNullOrWhiteSpace(keyword) && string.IsNullOrWhiteSpace(type))
-            {
-                templates = GetDefaultTemplates();
-            }
+                .ToList();
 
             ViewBag.Keyword = keyword;
             ViewBag.Type = string.IsNullOrWhiteSpace(type) ? "Tất cả" : type;
@@ -67,23 +62,18 @@ namespace QuanLyKTX.Areas.User.Controllers
             if (resident == null) return View(new List<StudentRequestForm>());
 
             var data = await _context.StudentRequestForms
-                .Where(x => x.ResidentProfileId == resident.Id)
+                .Where(x => x.ResidentProfileId == resident.Id && x.FormType != "RaSom" && x.FormType != "VeTre" && x.FormType != "TamVangQuaDem")
                 .OrderByDescending(x => x.CreatedAt)
                 .ToListAsync();
             return View(data);
         }
 
         [HttpGet]
-        public async Task<IActionResult> Create(string? type = null, int? templateId = null)
+        public async Task<IActionResult> Create(string? type = null)
         {
-            if (type is "Tạm vắng" or "Về trễ" or "Ra sớm")
+            if (type is not null && (StudentRequestForm.IsAbsenceType(type) || type is "Tạm vắng" or "Về trễ" or "Ra sớm"))
                 return RedirectToAction("Index", "Absence", new { area = "" });
-            FormTemplate? template = null;
-            if (templateId.HasValue)
-            {
-                template = await _context.FormTemplates
-                    .FirstOrDefaultAsync(x => x.Id == templateId.Value && x.IsActive);
-            }
+            var template = GetDefaultTemplates().FirstOrDefault(x => x.Type == type?.Trim());
 
             var resident = await GetCurrentResidentAsync();
             var formType = template?.Type ?? (string.IsNullOrWhiteSpace(type) ? "Khác" : type.Trim());
@@ -107,9 +97,9 @@ namespace QuanLyKTX.Areas.User.Controllers
 
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> Create(string formType, string title, string content, IFormFile? attachment, DateTime? absenceFrom, DateTime? absenceUntil, int? roomAssetId)
+        public async Task<IActionResult> Create(string formType, string title, string content, IFormFile? attachment, int? roomAssetId)
         {
-            if (formType is "Tạm vắng" or "Về trễ" or "Ra sớm")
+            if (StudentRequestForm.IsAbsenceType(formType) || formType is "Tạm vắng" or "Về trễ" or "Ra sớm")
                 return RedirectToAction("Index", "Absence", new { area = "" });
             var resident = await GetCurrentResidentAsync();
             if (resident == null)
@@ -125,13 +115,6 @@ namespace QuanLyKTX.Areas.User.Controllers
             if (formType == "Đăng ký phòng")
                 return BadRequest("Vui lòng đăng ký phòng qua mục Cư trú.");
             if (string.IsNullOrWhiteSpace(formType)) ModelState.AddModelError(nameof(formType), "Vui lòng chọn loại biểu mẫu.");
-            if (formType == "Tạm vắng")
-            {
-                if (!absenceFrom.HasValue || !absenceUntil.HasValue || absenceUntil <= absenceFrom)
-                    ModelState.AddModelError(nameof(absenceUntil), "Giờ về phải sau giờ đi.");
-                if (resident.ApartmentId == null || resident.Status is not ("Đang ở" or "Active"))
-                    ModelState.AddModelError(nameof(formType), "Chỉ sinh viên đang cư trú mới có thể ghi nhận tạm vắng.");
-            }
             var repairAssets = await _context.RoomAssets.Where(x => x.ApartmentId == resident.ApartmentId)
                 .OrderBy(x => x.Name).ToListAsync();
             ViewBag.RepairAssets = repairAssets;
@@ -176,17 +159,15 @@ namespace QuanLyKTX.Areas.User.Controllers
                 FormType = formType.Trim(),
                 RoomAssetId = formType == "Sửa chữa" ? roomAssetId : null,
                 Title = title.Trim(),
-                Content = formType == "Tạm vắng"
-                    ? $"Đi từ: {absenceFrom:dd/MM/yyyy HH:mm}\nVề lúc: {absenceUntil:dd/MM/yyyy HH:mm}\nLý do: {content.Trim()}"
-                    : content.Trim(),
+                Content = content.Trim(),
                 AttachmentPath = attachmentPath,
                 OriginalFileName = originalFileName,
-                Status = formType switch { "Tạm vắng" => "Đã ghi nhận", "Kiến nghị" => "Đã tiếp nhận", _ => "Chờ duyệt" },
+                Status = formType == "Kiến nghị" ? "Đã tiếp nhận" : "Chờ duyệt",
                 CreatedAt = DateTime.Now
             });
 
             await _context.SaveChangesAsync();
-            TempData["Success"] = formType == "Tạm vắng" ? "Đã ghi nhận tạm vắng." : "Đã gửi biểu mẫu.";
+            TempData["Success"] = "Đã gửi biểu mẫu.";
             return RedirectToAction(nameof(Submitted));
         }
 
@@ -217,8 +198,6 @@ namespace QuanLyKTX.Areas.User.Controllers
                 new() { Name = "Đơn đề nghị miễn, giảm lệ phí phòng ở", Type = "Miễn giảm phí", Description = "Dành cho sinh viên thuộc diện chính sách, khó khăn hoặc có minh chứng hợp lệ.", Icon = "bi-cash-coin", IsActive = true },
                 new() { Name = "Phiếu phản ánh sửa chữa", Type = "Sửa chữa", Description = "Gửi phản ánh khi phòng ở, thiết bị hoặc khu vực sinh hoạt có hư hỏng.", Icon = "bi-tools", IsActive = true },
                 new() { Name = "Tờ khai thay đổi thông tin cư trú", Type = "Thay đổi cư trú", Description = "Dùng khi sinh viên thay đổi thông tin cư trú, liên hệ hoặc thông tin hộ gia đình.", Icon = "bi-person-lines-fill", IsActive = true },
-                new() { Name = "Khai báo bảo hiểm y tế", Type = "BHYT", Description = "Sinh viên cập nhật thông tin thẻ BHYT để phục vụ quản lý và hỗ trợ y tế.", Icon = "bi-shield-plus", IsActive = true },
-                new() { Name = "Đơn đăng ký cấp lại thẻ KTX", Type = "Cấp lại thẻ", Description = "Dùng khi sinh viên mất, hỏng hoặc cần cấp lại thẻ nội trú.", Icon = "bi-credit-card-2-front", IsActive = true },
                 new() { Name = "Đơn xin về trễ", Type = "Về trễ", Description = "Dành cho sinh viên cần xin phép về sau giờ quy định của ký túc xá.", Icon = "bi-clock-history", IsActive = true },
                 new() { Name = "Bản cam kết thực hiện nội quy phòng ở", Type = "Cam kết", Description = "Mẫu cam kết thực hiện nội quy sinh hoạt, vệ sinh và bảo quản tài sản phòng ở.", Icon = "bi-clipboard-check", IsActive = true },
                 new() { Name = "Đơn đề nghị xác nhận lưu trú", Type = "Xác nhận lưu trú", Description = "Dùng khi sinh viên cần xác nhận đang lưu trú tại ký túc xá.", Icon = "bi-file-earmark-check", IsActive = true },
@@ -237,8 +216,6 @@ namespace QuanLyKTX.Areas.User.Controllers
                 "Miễn giảm phí",
                 "Sửa chữa",
                 "Thay đổi cư trú",
-                "BHYT",
-                "Cấp lại thẻ",
                 "Về trễ",
                 "Tạm vắng",
                 "Cam kết",
@@ -258,8 +235,6 @@ namespace QuanLyKTX.Areas.User.Controllers
                 "Miễn giảm phí" => "Đơn đề nghị miễn, giảm lệ phí phòng ở",
                 "Sửa chữa" => "Phiếu phản ánh sửa chữa phòng ở",
                 "Thay đổi cư trú" => "Tờ khai thay đổi thông tin cư trú",
-                "BHYT" => "Khai báo bảo hiểm y tế",
-                "Cấp lại thẻ" => "Đơn đăng ký cấp lại thẻ KTX",
                 "Về trễ" => "Đơn xin về trễ",
                 "Tạm vắng" => "Thông báo tạm vắng",
                 "Cam kết" => "Bản cam kết thực hiện nội quy phòng ở",
@@ -295,16 +270,6 @@ namespace QuanLyKTX.Areas.User.Controllers
 
             return formType switch
             {
-                "BHYT" => header +
-                    "NỘI DUNG KHAI BÁO BẢO HIỂM Y TẾ\n" +
-                    "1. Mã số thẻ BHYT: ........................................................\n" +
-                    "2. Nơi đăng ký khám chữa bệnh ban đầu: ..................................\n" +
-                    "3. Thời hạn sử dụng thẻ: Từ ....../....../...... đến ....../....../......\n" +
-                    "4. Đối tượng tham gia BHYT: ................................................\n" +
-                    "5. Tình trạng thẻ hiện tại: Còn hạn / Hết hạn / Đang chờ cấp mới\n" +
-                    "6. Ghi chú nếu có: ..........................................................\n\n" +
-                    "Em cam kết thông tin khai báo trên là đúng sự thật. Em đồng ý chịu trách nhiệm nếu thông tin BHYT không chính xác hoặc giấy tờ đính kèm không hợp lệ.\n\n" +
-                    "File đính kèm đề nghị: ảnh thẻ BHYT hoặc file PDF minh chứng BHYT.",
 
                 "Chuyển phòng" => header +
                     "NỘI DUNG XIN CHUYỂN PHÒNG\n" +
@@ -342,12 +307,6 @@ namespace QuanLyKTX.Areas.User.Controllers
                     "Nội dung mới: ...........................................................\n" +
                     "Lý do thay đổi: ..........................................................\n\n" +
                     "Em cam kết thông tin thay đổi là chính xác và chịu trách nhiệm về nội dung đã khai báo.",
-
-                "Cấp lại thẻ" => header +
-                    "NỘI DUNG ĐĂNG KÝ CẤP LẠI THẺ KTX\n" +
-                    "Lý do cấp lại: Mất thẻ / Hỏng thẻ / Cập nhật thông tin / Khác\n" +
-                    "Mô tả lý do: ............................................................\n\n" +
-                    "Em cam kết sử dụng thẻ đúng quy định sau khi được cấp lại.",
 
                 "Về trễ" => header +
                     "NỘI DUNG XIN VỀ TRỄ\n" +

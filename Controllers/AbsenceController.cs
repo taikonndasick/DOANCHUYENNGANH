@@ -10,12 +10,15 @@ namespace QuanLyKTX.Controllers;
 [Authorize(Roles = "Admin,Technician,User")]
 public class AbsenceController(ApplicationDbContext db) : Controller
 {
+    private IQueryable<StudentRequestForm> Requests() => db.StudentRequestForms
+        .Where(x => x.FormType == "RaSom" || x.FormType == "VeTre" || x.FormType == "TamVangQuaDem");
+
     [Authorize(Roles = "User")]
     public async Task<IActionResult> Index()
     {
         var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
-        return View(await db.DangKyRaVaoTamVangs.Where(x => x.SinhVien!.UserId == userId)
-            .OrderByDescending(x => x.MaDangKy).ToListAsync());
+        return View(await Requests().Where(x => x.ResidentProfile!.UserId == userId)
+            .OrderByDescending(x => x.Id).ToListAsync());
     }
 
     [HttpPost, ValidateAntiForgeryToken, Authorize(Roles = "User")]
@@ -32,10 +35,10 @@ public class AbsenceController(ApplicationDbContext db) : Controller
             TempData["Error"] = "Chọn loại đơn, thời gian hợp lệ và nhập lý do tối đa 1000 ký tự.";
             return RedirectToAction(nameof(Index));
         }
-        db.DangKyRaVaoTamVangs.Add(new DangKyRaVaoTamVang
+        db.StudentRequestForms.Add(new StudentRequestForm
         {
-            MaSinhVien = resident.Id, LoaiDangKy = type, ThoiGianBatDau = from,
-            ThoiGianKetThuc = until, LyDo = reason.Trim()
+            ResidentProfileId = resident.Id, FormType = type, Title = "Ra/vào và tạm vắng",
+            AbsenceFrom = from, AbsenceUntil = until, Content = reason.Trim(), Status = "ChoDuyet"
         });
         await db.SaveChangesAsync();
         return RedirectToAction(nameof(Index));
@@ -45,9 +48,9 @@ public class AbsenceController(ApplicationDbContext db) : Controller
     public async Task<IActionResult> Cancel(int id)
     {
         var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
-        var count = await db.DangKyRaVaoTamVangs.Where(x => x.MaDangKy == id &&
-            x.SinhVien!.UserId == userId && x.TrangThai == "ChoDuyet")
-            .ExecuteUpdateAsync(s => s.SetProperty(x => x.TrangThai, "DaHuy"));
+        var count = await Requests().Where(x => x.Id == id &&
+            x.ResidentProfile!.UserId == userId && x.Status == "ChoDuyet")
+            .ExecuteUpdateAsync(s => s.SetProperty(x => x.Status, "DaHuy"));
         if (count != 1) return Conflict("Đơn không còn ở trạng thái chờ duyệt.");
         return RedirectToAction(nameof(Index));
     }
@@ -56,9 +59,9 @@ public class AbsenceController(ApplicationDbContext db) : Controller
     public async Task<IActionResult> Review(bool activeOnly = false)
     {
         var now = DateTime.Now;
-        return View(await db.DangKyRaVaoTamVangs.Include(x => x.SinhVien).ThenInclude(x => x!.Apartment)
-            .Where(x => !activeOnly || (x.TrangThai == "DaDuyet" && x.ThoiGianBatDau <= now && x.ThoiGianKetThuc >= now))
-            .OrderByDescending(x => x.MaDangKy).ToListAsync());
+        return View(await Requests().Include(x => x.ResidentProfile).ThenInclude(x => x!.Apartment)
+            .Where(x => !activeOnly || (x.Status == "DaDuyet" && x.AbsenceFrom <= now && x.AbsenceUntil >= now))
+            .OrderByDescending(x => x.Id).ToListAsync());
     }
 
     [HttpPost, ValidateAntiForgeryToken, Authorize(Roles = "Admin")]
@@ -68,13 +71,13 @@ public class AbsenceController(ApplicationDbContext db) : Controller
             return BadRequest("Nhập lý do từ chối tối đa 500 ký tự.");
         var now = DateTime.Now;
         await using var transaction = await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable);
-        var item = await db.DangKyRaVaoTamVangs.SingleOrDefaultAsync(x => x.MaDangKy == id && x.TrangThai == "ChoDuyet");
-        if (item == null || item.ThoiGianKetThuc <= now) return Conflict("Đơn đã xử lý hoặc hết thời gian xin phép.");
-        item.TrangThai = approve ? "DaDuyet" : "TuChoi";
-        item.MaNguoiDuyet = User.FindFirstValue(ClaimTypes.NameIdentifier);
-        item.NgayDuyet = now;
-        item.LyDoTuChoi = approve ? null : reason!.Trim();
-        db.Notifications.Add(new Notification { RecipientResidentId = item.MaSinhVien,
+        var item = await Requests().SingleOrDefaultAsync(x => x.Id == id && x.Status == "ChoDuyet");
+        if (item == null || item.AbsenceUntil <= now) return Conflict("Đơn đã xử lý hoặc hết thời gian xin phép.");
+        item.Status = approve ? "DaDuyet" : "TuChoi";
+        item.ReviewedById = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        item.ReviewedAt = now;
+        item.RejectReason = approve ? null : reason!.Trim();
+        db.Notifications.Add(new Notification { RecipientResidentId = item.ResidentProfileId,
             Title = "Kết quả đơn ra/vào và tạm vắng", Content = approve ? "Đơn đã được duyệt." : $"Đơn bị từ chối: {reason}" });
         await db.SaveChangesAsync();
         await transaction.CommitAsync();

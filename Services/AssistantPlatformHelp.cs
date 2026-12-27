@@ -58,15 +58,6 @@ public static class AssistantPlatformHelp
                     "invoices" => await Invoices(db, resident, text, ct),
                     "forms" => Join(await db.StudentRequestForms.AsNoTracking().Where(x => x.ResidentProfileId == own)
                         .OrderByDescending(x => x.CreatedAt).Take(6).Select(x => x.FormType + ": " + x.Title + " — " + x.Status).ToListAsync(ct), "Bạn chưa có đơn đã gửi."),
-                    "services" => Join(await db.ServiceBookings.AsNoTracking().Where(x => x.ResidentProfileId == own)
-                        .OrderByDescending(x => x.Id).Take(6).Select(x => x.Service!.Name + " — " + x.Status).ToListAsync(ct), "Bạn chưa có đăng ký dịch vụ."),
-                    "vehicle" => Join(await db.Vehicles.AsNoTracking().Where(x => x.ResidentProfileId == own)
-                        .OrderByDescending(x => x.Id).Take(6).Select(x => x.LicensePlate + " — " + x.Status).ToListAsync(ct), "Bạn chưa đăng ký phương tiện."),
-                    "medical" => Join(await db.MedicalRegistrations.AsNoTracking().Where(x => x.ResidentProfileId == own)
-                        .OrderByDescending(x => x.Id).Take(6).Select(x => x.RegistrationType + " — " + x.Status).ToListAsync(ct), "Bạn chưa có đăng ký khám chữa bệnh."),
-                    "insurance" => Join(await db.HealthInsuranceDeclarations.AsNoTracking().Where(x => x.ResidentProfileId == own)
-                        .OrderByDescending(x => x.Id).Take(3).Select(x => "Hồ sơ BHYT — " + x.Status).ToListAsync(ct), "Bạn chưa khai báo BHYT."),
-                    "survey" => $"Bạn đã gửi {await db.SurveyResponses.CountAsync(x => x.ResidentProfileId == own, ct)} phản hồi khảo sát.",
                     "notifications" => Join(await db.Notifications.AsNoTracking().Where(x => x.IsActive && (x.RecipientResidentId == null || x.RecipientResidentId == own))
                         .OrderByDescending(x => x.CreatedAt).Take(5).Select(x => x.Title).ToListAsync(ct), "Hiện bạn chưa có thông báo mới."),
                     "handover" => $"Bạn có {await db.RoomHandovers.CountAsync(x => x.ResidenceHistory!.ResidenceContract!.ResidentProfileId == own, ct)} biên bản bàn giao; " +
@@ -83,7 +74,7 @@ public static class AssistantPlatformHelp
             {
                 "dashboard" => await Revenue(db, text, ct),
                 "rooms" => $"Hiện có {await db.Apartments.CountAsync(ct)} phòng, {await db.Giuongs.CountAsync(ct)} giường; " +
-                    $"{await db.Giuongs.CountAsync(x => x.TrangThai == "Trong" && x.Phong!.Status != "Bảo trì" && x.Phong.Status != "Ngưng sử dụng", ct)} giường trống trong các phòng đang sử dụng.",
+                    $"{await BedAllocation.AvailableBeds(db).CountAsync(ct)} giường trống trong các phòng đang sử dụng.",
                 "invoices" => await AdminDebt(db, text, ct),
                 "registration" => $"Có {await db.StudentRegistrations.CountAsync(x => x.Status == "Chờ duyệt", ct)} hồ sơ đăng ký chờ duyệt.",
                 "repair" => $"Có {await db.StudentRequestForms.CountAsync(x => x.FormType == "Sửa chữa" && x.Status == "Chờ duyệt", ct)} đơn báo hỏng chờ giao việc và " +

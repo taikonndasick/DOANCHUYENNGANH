@@ -139,7 +139,7 @@ public class DormAssistantController(ApplicationDbContext db, GeminiAssistant ge
             var matched = AssistantKnowledgeAnswer.Rank(articles, text);
             var generated = await gemini.ExplainKnowledge(matched, HttpContext.RequestAborted);
             answer = generated?.Text ?? matched.FirstOrDefault()?.Answer ??
-                "Mình chưa xác định rõ chức năng hoặc quy định bạn cần. Bạn có thể hỏi cụ thể như: điện nước tháng này, hóa đơn của tôi, trạng thái đơn đã gửi, đăng ký xe hoặc cách trả phòng. " +
+                "Mình chưa xác định rõ chức năng hoặc quy định bạn cần. Bạn có thể hỏi cụ thể như: điện nước tháng này, hóa đơn của tôi, trạng thái đơn đã gửi, cách về trễ hoặc trả phòng. " +
                 "Mình sẽ tra cứu dữ liệu theo tài khoản hoặc mở đúng trang để bạn thực hiện. Với mức phí/quy định chưa được công bố trong hệ thống, mình sẽ nói rõ dữ liệu còn thiếu, không tự đặt ra câu trả lời.";
             source = string.Join("; ", matched.Where(x => generated == null ? x == matched[0] : generated.SourceIds.Contains(x.Id))
                 .Select(x => $"{x.Title}: {x.SourceReference}"));
@@ -278,7 +278,7 @@ public class DormAssistantController(ApplicationDbContext db, GeminiAssistant ge
     {
         if (DormQuestionMatching.Matches(text, "chỗ trống") || DormQuestionMatching.Matches(text, "phòng trống"))
         {
-            var beds = db.Giuongs.Where(x => x.TrangThai == "Trong" && x.Phong!.Status != "Bảo trì" && x.Phong.Status != "Ngưng sử dụng");
+            var beds = BedAllocation.AvailableBeds(db);
             return $"Có {await beds.CountAsync()} giường trống trong {await beds.Select(x => x.MaPhong).Distinct().CountAsync()} phòng.";
         }
 

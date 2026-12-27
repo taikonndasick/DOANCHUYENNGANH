@@ -4,6 +4,8 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
+builder.Services.Configure<QuanLyKTX.Services.SePayOptions>(builder.Configuration.GetSection("SePay"));
+builder.Services.AddScoped<QuanLyKTX.Services.SePayPayments>();
 
 builder.Services.Configure<QuanLyKTX.Services.GeminiOptions>(builder.Configuration.GetSection("Gemini"));
 builder.Services.AddSingleton<QuanLyKTX.Services.GeminiBudget>();
@@ -65,6 +67,14 @@ if (!app.Environment.IsDevelopment())
 
 app.UseHttpsRedirection();
 app.UseStaticFiles();
+
+// Keep the original bytes for SePay HMAC verification after MVC JSON binding.
+app.Use(async (context, next) =>
+{
+    if (context.Request.Path.StartsWithSegments("/api/payments/sepay"))
+        context.Request.EnableBuffering(bufferThreshold: 16384, bufferLimit: 16384);
+    await next();
+});
 
 app.UseRouting();
 app.UseSession();

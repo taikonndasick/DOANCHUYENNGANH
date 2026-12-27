@@ -1,7 +1,7 @@
 @{
     var path = Context.Request.Path.ToString().ToLower();
     var controller = ViewContext.RouteData.Values["controller"]?.ToString() ?? "";
-    var isApprovalOpen = path.Contains("/admin/approval") || path.Contains("/admin/registrationrequest") || path.Contains("/admin/formrequest") || path.Contains("/admin/vehicleapproval");
+    var isApprovalOpen = path.Contains("/admin/approval") || path.Contains("/admin/registrationrequest") || path.Contains("/admin/formrequest");
     var isRoomOpen = controller == "Room" || controller == "Bed";
 }
 <!doctype html>
@@ -83,7 +83,6 @@
                             <li class="nav-item"><a asp-area="Admin" asp-controller="Approval" asp-action="Index" class="nav-link @(path.Contains("/admin/approval") ? "active" : "")"><i class="nav-icon bi bi-speedometer2"></i><p>Tổng quan chờ duyệt</p></a></li>
                             <li class="nav-item"><a asp-area="Admin" asp-controller="RegistrationRequest" asp-action="Index" class="nav-link @(path.Contains("/admin/registrationrequest") ? "active" : "")"><i class="nav-icon bi bi-person-check-fill"></i><p>Duyệt hồ sơ sinh viên</p></a></li>
                             <li class="nav-item"><a asp-area="Admin" asp-controller="FormRequest" asp-action="Index" class="nav-link @(path.Contains("/admin/formrequest") ? "active" : "")"><i class="nav-icon bi bi-card-checklist"></i><p>Duyệt biểu mẫu</p></a></li>
-                            <li class="nav-item"><a asp-area="Admin" asp-controller="VehicleApproval" asp-action="Index" class="nav-link @(path.Contains("/admin/vehicleapproval") ? "active" : "")"><i class="nav-icon bi bi-car-front-fill"></i><p>Duyệt biển số xe</p></a></li>
                         </ul>
                     </li>
 
@@ -98,15 +97,10 @@
                         </ul>
                     </li>
                     <li class="nav-item"><a asp-area="Admin" asp-controller="Handover" asp-action="Index" class="nav-link @(controller == "Handover" ? "active" : "")"><i class="nav-icon bi bi-clipboard-check"></i><p>Tài sản và bàn giao</p></a></li>
-                    <li class="nav-item"><a asp-area="Admin" asp-controller="ResidentCard" asp-action="Index" class="nav-link @(controller == "ResidentCard" ? "active" : "")"><i class="nav-icon bi bi-person-badge-fill"></i><p>Thẻ KTX</p></a></li>
-                    <li class="nav-item"><a asp-area="Admin" asp-controller="Vehicle" asp-action="Index" class="nav-link @(controller == "Vehicle" ? "active" : "")"><i class="nav-icon bi bi-scooter"></i><p>Đăng ký biển số xe</p></a></li>
-                    <li class="nav-item"><a asp-area="Admin" asp-controller="FormTemplate" asp-action="Index" class="nav-link @(controller == "FormTemplate" ? "active" : "")"><i class="nav-icon bi bi-journal-plus"></i><p>Quản lý biểu mẫu</p></a></li>
                     <li class="nav-item"><a asp-area="Admin" asp-controller="Notification" asp-action="Index" class="nav-link @(controller == "Notification" ? "active" : "")"><i class="nav-icon bi bi-megaphone-fill"></i><p>Thông báo</p></a></li>
 
-                    <li class="nav-header">DỊCH VỤ & TÀI CHÍNH</li>
+                    <li class="nav-header">TÀI CHÍNH</li>
                     <li class="nav-item"><a asp-area="Admin" asp-controller="MonthlyInvoice" asp-action="Index" class="nav-link @(controller == "MonthlyInvoice" ? "active" : "")"><i class="nav-icon bi bi-calendar3"></i><p>Thu tiền theo tháng</p></a></li>
-                    <li class="nav-item"><a asp-area="Admin" asp-controller="Service" asp-action="Index" class="nav-link @(controller == "Service" ? "active" : "")"><i class="nav-icon bi bi-layers-half"></i><p>Danh mục dịch vụ</p></a></li>
-                    <li class="nav-item"><a asp-area="Admin" asp-controller="ServiceBooking" asp-action="Index" class="nav-link @(controller == "ServiceBooking" ? "active" : "")"><i class="nav-icon bi bi-calendar-check-fill"></i><p>Yêu cầu dịch vụ</p></a></li>
                     <li class="nav-item"><a asp-area="Admin" asp-controller="Invoice" asp-action="Index" class="nav-link @(controller == "Invoice" ? "active" : "")"><i class="nav-icon bi bi-receipt-cutoff"></i><p>Hóa đơn</p></a></li>
                     <li class="nav-item"><a asp-area="Admin" asp-controller="Payment" asp-action="Index" class="nav-link @(controller == "Payment" ? "active" : "")"><i class="nav-icon bi bi-credit-card-fill"></i><p>Thanh toán</p></a></li>
                     <li class="nav-header">NỘI QUY VÀ HỖ TRỢ</li>

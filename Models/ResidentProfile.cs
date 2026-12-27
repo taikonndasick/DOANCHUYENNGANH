@@ -1,4 +1,4 @@
-﻿using System.ComponentModel.DataAnnotations;
+using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
 using Microsoft.AspNetCore.Identity;
 
@@ -67,8 +67,7 @@ namespace QuanLyKTX.Models
         [Display(Name = "Ngày tạo hồ sơ")]
         public DateTime CreatedAt { get; set; } = DateTime.Now;
 
-        public virtual ICollection<Vehicle>? Vehicles { get; set; }
-        public virtual ICollection<ResidentCard>? ResidentCards { get; set; }
-        public virtual ICollection<ServiceBooking> ServiceBookings { get; set; } = new List<ServiceBooking>();
+
+
     }
 }

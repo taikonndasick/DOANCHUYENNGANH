@@ -1,4 +1,4 @@
-﻿using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.EntityFrameworkCore;
 using QuanLyKTX.Data;
@@ -42,11 +42,15 @@ namespace QuanLyKTX.Controllers
                 query = query.Where(x => x.BuildingId == buildingId.Value);
             }
 
+            var admissionRooms = QuanLyKTX.Services.BedAllocation.RoomsForAdmission(_context);
             if (onlyAvailable)
             {
-                query = query.Where(x => x.Status != "Bảo trì" && x.CurrentOccupancy < x.MaxOccupancy);
+                query = query.Where(x => admissionRooms.Any(r => r.Id == x.Id));
             }
 
+            ViewBag.AvailableBedCounts = QuanLyKTX.Services.BedAllocation.AvailableBeds(_context)
+                .Where(b => query.Any(r => r.Id == b.MaPhong))
+                .GroupBy(b => b.MaPhong).ToDictionary(g => g.Key, g => g.Count());
             ViewBag.Keyword = keyword;
             ViewBag.BuildingId = buildingId;
             ViewBag.OnlyAvailable = onlyAvailable;

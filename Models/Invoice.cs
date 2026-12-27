@@ -16,11 +16,6 @@ namespace QuanLyKTX.Models
         [ForeignKey("ResidentProfileId")]
         public ResidentProfile? ResidentProfile { get; set; }
 
-        public int? ServiceBookingId { get; set; }
-
-        [ForeignKey("ServiceBookingId")]
-        public ServiceBooking? ServiceBooking { get; set; }
-
         public int? RoomRegistrationRequestId { get; set; }
         public StudentRequestForm? RoomRegistrationRequest { get; set; }
 

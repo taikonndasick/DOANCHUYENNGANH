@@ -13,6 +13,12 @@ namespace QuanLyKTX.Models
         [ForeignKey(nameof(ResidentProfileId))]
         public ResidentProfile? ResidentProfile { get; set; }
 
+        public DateTime? AbsenceFrom { get; set; }
+        public DateTime? AbsenceUntil { get; set; }
+        [MaxLength(450)] public string? ReviewedById { get; set; }
+        [NotMapped] public bool IsAbsence => IsAbsenceType(FormType);
+        public static bool IsAbsenceType(string type) => type is "RaSom" or "VeTre" or "TamVangQuaDem";
+
         public int? RequestedRoomCapacity { get; set; }
         public int? RegistrationPeriodId { get; set; }
         public RegistrationPeriod? RegistrationPeriod { get; set; }

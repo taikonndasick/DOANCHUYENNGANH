@@ -44,9 +44,6 @@
                                     <i class="bi bi-credit-card me-1"></i> Phương thức
                                 </label>
                                 <select asp-for="PaymentMethod" class="form-select form-select-lg shadow-none border-2">
-                                    <option value="VietQR">VietQR (Chuyển khoản)</option>
-                                    <option value="MoMo">Ví MoMo</option>
-                                    <option value="Card">Thẻ Quốc tế (Visa/Master)</option>
                                     <option value="Cash">Tiền mặt tại quầy</option>
                                 </select>
                             </div>
@@ -82,8 +79,6 @@
                             <label asp-for="Status" class="form-label small text-muted fw-bold">TRẠNG THÁI</label>
                             <select asp-for="Status" class="form-select shadow-none bg-light border-0 fw-bold text-primary py-2">
                                 <option value="Success">🟢 Success (Thành công)</option>
-                                <option value="Pending">🕒 Pending (Đang xử lý)</option>
-                                <option value="Failed">🔴 Failed (Thất bại)</option>
                             </select>
                         </div>
 

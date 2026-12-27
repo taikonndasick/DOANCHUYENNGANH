@@ -14,10 +14,10 @@
         @if (item.DiscrepancyFeedback != null) { <p class="text-warning">Phản hồi sai lệch: @item.DiscrepancyFeedback</p> }
         @if (item.ConfirmedAt.HasValue)
         {
-            <p>Đã xác nhận lúc @item.ConfirmedAt.Value.ToString("dd/MM/yyyy HH:mm")</p>
+            <p>@item.ConfirmationLabel lúc @item.ConfirmedAt.Value.ToString("dd/MM/yyyy HH:mm")</p>
             <p>@item.StudentCondition</p>
         }
-        else if (item.ReadyAt == null)
+        else if (item.Kind != "CheckIn" || item.ReadyAt == null)
         {
             <p>Chờ ban quản lý ghi chỉ số bàn giao.</p>
         }

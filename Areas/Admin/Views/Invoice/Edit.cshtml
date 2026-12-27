@@ -1,4 +1,4 @@
-﻿@model QuanLyKTX.Models.Invoice
+@model QuanLyKTX.Models.Invoice
 @using Microsoft.AspNetCore.Mvc.Rendering
 
 @{
@@ -47,13 +47,6 @@
                                     asp-items="@(ViewBag.Residents as SelectList)"></select>
                         </div>
 
-                        <div class="mb-0">
-                            <label asp-for="ServiceBookingId" class="form-label fw-bold">Booking liên kết</label>
-                            <select asp-for="ServiceBookingId" class="form-select form-select-lg shadow-none border-2"
-                                    asp-items="@(ViewBag.Bookings as SelectList)">
-                                <option value="">-- Không có liên kết dịch vụ --</option>
-                            </select>
-                        </div>
                     </div>
                 </div>
             </div>

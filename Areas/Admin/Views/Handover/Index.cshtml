@@ -47,7 +47,9 @@
 {
     <article class="card p-3 mb-2">
         <strong>@item.ResidenceHistory?.Apartment?.ApartmentCode · @(item.Kind == "CheckIn" ? "Nhận phòng" : "Trả phòng")</strong>
-        <p>Trạng thái: @(item.ConfirmedAt.HasValue ? $"Đã xác nhận bởi {item.ConfirmedBy}, {item.ConfirmedAt:dd/MM/yyyy HH:mm}" : "Chờ xác nhận")</p>
+        <p>Trạng thái: @item.ConfirmationLabel
+            @if (item.ConfirmedAt is DateTime confirmedAt) { <span> · @confirmedAt.ToString("dd/MM/yyyy HH:mm")</span> }
+        </p>
         <pre>@item.AssetSnapshot</pre>
         @if (item.DiscrepancyFeedback != null) { <p class="text-warning">Phản hồi cần kiểm tra: @item.DiscrepancyFeedback</p> }
         <p>Điện: @item.Electricity · Nước: @item.Water</p>

@@ -1,0 +1,62 @@
+/* Shared refinements for the student, staff and administration layouts. */
+.ktx-ui {
+    --ktx-ink: #102747;
+    --ktx-muted: #485d76;
+    --ktx-blue: #0759bd;
+    --ktx-navy: #102a4d;
+    --ktx-line: #dae5f1;
+    --ktx-bg: #f2f6fb;
+    --ktx-radius: 18px;
+}
+body.ktx-ui { background: radial-gradient(ellipse at 88% 0, #e4efff, transparent 36rem), var(--ktx-bg); }
+.ktx-ui main { min-width: 0; }
+.ktx-ui .card, .ktx-ui .main-card, .ktx-ui .page-card { box-shadow: 0 5px 18px #1839560c !important; }
+.ktx-ui .card-header { background: #f9fbfe; border-radius: var(--ktx-radius) var(--ktx-radius) 0 0; }
+.ktx-ui .card-footer { border-color: var(--ktx-line); }
+.ktx-ui .table thead th { background: #edf3fa; color: #344f6f; }
+.ktx-ui .table-responsive:focus-visible { outline-offset: 2px; }
+.ktx-ui .dropdown-item:hover, .ktx-ui .dropdown-item:focus { background: #edf4ff; color: #123c70; }
+.ktx-ui .form-control:disabled, .ktx-ui .form-select:disabled { background-color: #eaf0f7; }
+.ktx-ui .empty-state { color: var(--ktx-muted); }
+.ktx-ui .portal-heading { align-items: end; padding-bottom: 1rem; border-bottom: 1px solid var(--ktx-line); }
+.ktx-ui .portal-eyebrow { color: #3b6192; }
+.ktx-ui .portal-shortcut { border-radius: var(--ktx-radius); box-shadow: 0 5px 16px #1839560a; }
+.ktx-ui .portal-shortcut:hover { box-shadow: 0 9px 22px #18395616; }
+.ktx-ui .portal-shortcut > i { background: #e8f1ff; color: #0759bd; }
+.ktx-ui .welcome-banner, .ktx-admin .admin-overview-hero {
+    background: linear-gradient(90deg, #0b254bf9, #103361dc 54%, #102a4d66), url('../images/campus-residence.jpg') center 47% / cover;
+    min-height: 190px;
+    border-radius: 1.25rem;
+    padding: clamp(1.35rem, 3.5vw, 2.65rem);
+    color: #fff;
+}
+.ktx-admin .admin-overview-hero h1, .ktx-admin .admin-overview-hero p, .ktx-admin .admin-overview-hero .portal-eyebrow { color: #fff; }
+.ktx-admin .admin-overview-hero .btn { background: white; color: #0a4389; border-color: white; }
+.ktx-admin .admin-overview-hero .btn:hover { background: #e8f1ff; }
+.ktx-admin .app-main { background: transparent; }
+.ktx-admin .app-sidebar { background: linear-gradient(165deg, #0e274a, #173962) !important; }
+.ktx-admin .app-sidebar .nav-link.active { background: #24558c !important; }
+.ktx-admin .app-sidebar .nav-link:hover { background: #ffffff12; }
+.ktx-student .navbar-user, .ktx-admin .navbar-glass { border-bottom: 1px solid var(--ktx-line); box-shadow: 0 3px 18px #162e4c0a; }
+.ktx-student .nav-link.active { background: #e8f1ff; color: #074d9c !important; }
+.ktx-ui .assistant-conversation, .ktx-ui .assistant-side .portal-panel { box-shadow: 0 8px 22px #1839560c; }
+.ktx-ui .assistant-toolbar { background: #f6f9ff; }
+
+.payment-page { width: min(100%, 1030px); margin-inline: auto; }
+.payment-page h1 { margin: .55rem 0 .35rem; font-size: clamp(1.6rem, 4vw, 2.3rem); font-weight: 750; }
+.payment-page .payment-layout { display: grid; grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr); gap: clamp(1rem, 3vw, 2rem); align-items: start; }
+.payment-page .payment-scan { min-width: 0; padding: clamp(1rem, 3vw, 1.75rem); text-align: center; border: 1px solid var(--ktx-line); border-radius: 1rem; background: #f4f8fe; }
+.payment-page .payment-scan h2 { font-size: 1.08rem; font-weight: 750; }
+.payment-page .payment-scan img { display: block; margin: 1rem auto; width: min(100%, 280px); height: auto; aspect-ratio: 1; background: #fff; border: 8px solid #fff; border-radius: .55rem; }
+.payment-page .payment-amount { display: block; margin-bottom: 1rem; color: var(--ktx-blue); font-size: clamp(1.8rem, 4vw, 2.55rem); font-weight: 750; line-height: 1.15; font-variant-numeric: tabular-nums; }
+.payment-page .payment-facts > div { display: grid; grid-template-columns: 1fr 1.25fr; gap: .65rem; padding-block: .6rem; border-bottom: 1px solid var(--ktx-line); }
+.payment-page .payment-facts dt { color: var(--ktx-muted); font-weight: 500; }
+.payment-page .payment-facts dd { margin: 0; overflow-wrap: anywhere; font-weight: 650; }
+.payment-page .payment-code { background: #edf4ff; color: #123e72; border-radius: .65rem; padding: .65rem .85rem; overflow-wrap: anywhere; user-select: all; }
+
+@media (max-width: 767px) {
+    .ktx-ui .portal-heading { align-items: flex-start; }
+    .ktx-admin .app-content { padding-inline: 16px !important; }
+    .ktx-admin .admin-overview-hero { flex-wrap: wrap; }
+    .payment-page .payment-layout { grid-template-columns: 1fr; }
+}

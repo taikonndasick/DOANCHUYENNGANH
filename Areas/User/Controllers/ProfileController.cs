@@ -40,7 +40,7 @@ namespace QuanLyKTX.Areas.User.Controllers
             var resident = await GetCurrentResidentAsync(includeResidence: true);
 
             var gender = resident?.Gender;
-            var availableRooms = await _context.Apartments
+            var availableRooms = await Services.BedAllocation.RoomsForAdmission(_context)
                 .Include(x => x.Building)
                 .Where(x => x.Status != "Bảo trì" && x.Status != "Ngưng sử dụng" && x.CurrentOccupancy < x.MaxOccupancy)
                 .Where(x => gender != null && x.Building != null && x.Building.AllowedGender == gender)
@@ -240,14 +240,14 @@ namespace QuanLyKTX.Areas.User.Controllers
             if (resident?.Apartment == null) return RedirectToAction(nameof(Residence));
 
             var room = resident.Apartment;
-            var rooms = await _context.Apartments.AsNoTracking().Include(x => x.Building)
+            var rooms = await Services.BedAllocation.RoomsForAdmission(_context).AsNoTracking().Include(x => x.Building)
                 .Where(x => x.Id != room.Id && x.ApartmentType == room.ApartmentType && x.RoomPrice == room.RoomPrice &&
                     x.Building != null && x.Building.AllowedGender != null && x.Building.AllowedGender == resident.Gender &&
                     x.CurrentOccupancy < x.MaxOccupancy && x.Status != "Bảo trì" && x.Status != "Ngưng sử dụng")
                 .OrderBy(x => x.ApartmentCode).ToListAsync();
             var roomIds = rooms.Select(x => x.Id).ToArray();
-            ViewBag.AvailableBeds = await _context.Giuongs.Include(x => x.Phong)
-                .Where(x => roomIds.Contains(x.MaPhong) && x.TrangThai == "Trong").ToListAsync();
+            ViewBag.AvailableBeds = await Services.BedAllocation.AvailableBeds(_context).Include(x => x.Phong)
+                .Where(x => roomIds.Contains(x.MaPhong)).ToListAsync();
             return View(rooms);
         }
 
@@ -265,7 +265,7 @@ namespace QuanLyKTX.Areas.User.Controllers
             var pending = await _context.StudentRequestForms.AnyAsync(x => x.ResidentProfileId == resident.Id &&
                 x.FormType == "Chuyển phòng" && x.Status == "Chờ duyệt");
             var target = await _context.Apartments.Include(x => x.Building).SingleOrDefaultAsync(x => x.Id == apartmentId);
-            if (!await _context.Giuongs.AnyAsync(x => x.MaGiuong == maGiuong && x.MaPhong == apartmentId && x.TrangThai == "Trong"))
+            if (!await Services.BedAllocation.AvailableBeds(_context).AnyAsync(x => x.MaGiuong == maGiuong && x.MaPhong == apartmentId))
             {
                 TempData["Error"] = "Chọn giường trống thuộc đúng phòng đích.";
                 return RedirectToAction(nameof(Transfer));

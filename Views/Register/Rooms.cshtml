@@ -1,9 +1,10 @@
-﻿@model List<QuanLyKTX.Models.Apartment>
+@model List<QuanLyKTX.Models.Apartment>
 @{
     Layout = null;
     ViewData["Title"] = "Danh sách tòa nhà và phòng KTX";
     var keyword = ViewBag.Keyword as string;
     bool onlyAvailable = ViewBag.OnlyAvailable == true;
+    var bedCounts = (IReadOnlyDictionary<int, int>)ViewBag.AvailableBedCounts;
 }
 <!doctype html>
 <html lang="vi">
@@ -20,14 +21,16 @@
         .slot-badge { font-size:.9rem; border-radius:999px; padding:.45rem .75rem; }
         .table thead th { background:#0f568f; color:#fff; }
     </style>
+    <link rel="stylesheet" href="~/css/campus.css" asp-append-version="true" />
 </head>
-<body>
+<body class="campus-public">
     <header class="topbar">
         <div class="container d-flex justify-content-between align-items-center gap-3 flex-wrap">
             <div>
                 <div class="text-uppercase small fw-bold opacity-75">Trang thông tin sinh viên</div>
-                <h2 class="fw-black mb-1">Danh sách tòa nhà, phòng và slot còn trống</h2>
-                <div class="opacity-75">Sinh viên có thể tham khảo trước tình trạng phòng trước khi gửi hồ sơ đăng ký.</div>
+                <h1 class="fw-bold mb-1">Tòa nhà và phòng còn chỗ</h1>
+                <p class="mb-1">Xem tình trạng phòng trước khi gửi hồ sơ đăng ký.</p>
+                <small class="opacity-75">Ảnh minh họa</small>
             </div>
             <a asp-controller="Register" asp-action="Index" class="btn btn-light rounded-pill fw-bold"><i class="bi bi-arrow-left"></i> Quay lại thông tin đăng ký</a>
         </div>
@@ -38,19 +41,19 @@
             <div class="card-body">
                 <form method="get" class="row g-3 align-items-end">
                     <div class="col-lg-5">
-                        <label class="form-label fw-bold">Tìm kiếm</label>
-                        <input type="text" name="keyword" value="@keyword" class="form-control" placeholder="Nhập mã phòng, loại phòng, tên tòa..." />
+                        <label class="form-label fw-bold" for="room-keyword">Tìm kiếm</label>
+                        <input type="text" id="room-keyword" name="keyword" value="@keyword" class="form-control" placeholder="Nhập mã phòng, loại phòng hoặc tên tòa" />
                     </div>
                     <div class="col-lg-3">
-                        <label class="form-label fw-bold">Tòa nhà</label>
-                        <select name="buildingId" class="form-select" asp-items="ViewBag.Buildings">
+                        <label class="form-label fw-bold" for="room-building">Tòa nhà</label>
+                        <select id="room-building" name="buildingId" class="form-select" asp-items="ViewBag.Buildings">
                             <option value="">-- Tất cả tòa --</option>
                         </select>
                     </div>
                     <div class="col-lg-2">
                         <div class="form-check mb-2">
                             <input class="form-check-input" type="checkbox" name="onlyAvailable" value="true" @(onlyAvailable ? "checked" : "") id="onlyAvailable" />
-                            <label class="form-check-label fw-bold" for="onlyAvailable">Chỉ còn slot</label>
+                            <label class="form-check-label fw-bold" for="onlyAvailable">Chỉ phòng còn chỗ</label>
                         </div>
                     </div>
                     <div class="col-lg-2 d-grid">
@@ -71,7 +74,7 @@
                                 <th>Loại phòng</th>
                                 <th>Tầng</th>
                                 <th>Số lượng</th>
-                                <th>Slot còn trống</th>
+                                <th>Chỗ còn trống</th>
                                 <th>Giá phòng</th>
                                 <th>Trạng thái</th>
                             </tr>
@@ -85,7 +88,7 @@
                             {
                                 foreach (var item in Model)
                                 {
-                                    var available = Math.Max(item.MaxOccupancy - item.CurrentOccupancy, 0);
+                                    var available = Math.Min(bedCounts.GetValueOrDefault(item.Id), Math.Max(item.MaxOccupancy - item.CurrentOccupancy, 0));
                                     var isAvailable = item.Status != "Bảo trì" && available > 0;
                                     <tr>
                                         <td class="ps-4"><strong>@(item.Building?.Name ?? "Chưa có tòa")</strong><br /><span class="small text-muted">@(item.Building?.Code ?? "")</span></td>
@@ -93,7 +96,7 @@
                                         <td>@item.ApartmentType</td>
                                         <td>@(item.Floor?.ToString() ?? "-")</td>
                                         <td>@item.CurrentOccupancy / @item.MaxOccupancy</td>
-                                        <td><span class="badge slot-badge @(isAvailable ? "bg-success-subtle text-success" : "bg-secondary-subtle text-secondary")">@available slot</span></td>
+                                        <td><span class="badge slot-badge @(isAvailable ? "bg-success-subtle text-success" : "bg-secondary-subtle text-secondary")">@available chỗ</span></td>
                                         <td>@item.RoomPrice.ToString("N0") đ</td>
                                         <td>
                                             @if (isAvailable)
@@ -104,9 +107,17 @@
                                             {
                                                 <span class="badge bg-warning-subtle text-warning">Bảo trì</span>
                                             }
-                                            else
+                                            else if (item.Status == "Ngưng sử dụng")
+                                            {
+                                                <span class="badge bg-secondary-subtle text-secondary">Ngưng sử dụng</span>
+                                            }
+                                            else if (item.CurrentOccupancy >= item.MaxOccupancy)
                                             {
                                                 <span class="badge bg-danger-subtle text-danger">Đã đầy</span>
+                                            }
+                                            else
+                                            {
+                                                <span class="badge bg-secondary-subtle text-secondary">Chưa mở đăng ký</span>
                                             }
                                         </td>
                                     </tr>

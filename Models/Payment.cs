@@ -23,6 +23,9 @@ namespace QuanLyKTX.Models
 
         public string? TransferCode { get; set; }
 
+        [MaxLength(40)] public string? MaThanhToan { get; set; }
+        [MaxLength(10)] public string? MoiTruong { get; set; }
+
         public DateTime PaidAt { get; set; } = DateTime.Now;
 
         public string Status { get; set; } = "Pending"; // Pending, Success, Failed

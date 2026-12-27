@@ -82,6 +82,13 @@
                                 </select>
                             }
                             <textarea name="adminNote" class="form-control rounded-3 mb-3" rows="3"></textarea>
+                            @if (Model.FormType == "Trả phòng")
+                            {
+                                <label class="form-check mb-3">
+                                    <input type="checkbox" class="form-check-input" name="rentReviewed" value="true" />
+                                    <span class="form-check-label">Đã đối soát chênh lệch tiền phòng với các hóa đơn đã phát hành. Ghi kết quả vào ghi chú xử lý.</span>
+                                </label>
+                            }
                             @if (Model.FormType == "Sửa chữa")
                             {
                                 var suggestion = QuanLyKTX.Services.DormQuestionMatching.SuggestRepair(Model.Content);

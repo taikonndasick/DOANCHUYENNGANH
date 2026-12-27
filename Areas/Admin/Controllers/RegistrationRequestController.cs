@@ -1,4 +1,4 @@
-﻿using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -61,8 +61,8 @@ namespace QuanLyKTX.Areas.Admin.Controllers
                 .FirstOrDefaultAsync(x => x.Id == id);
 
             if (registration == null) return NotFound();
-            ViewBag.AvailableBeds = await _context.Giuongs.Include(x => x.Phong).ThenInclude(x => x!.Building)
-                .Where(x => x.TrangThai == "Trong" && (registration.MaPhongMongMuon == null || x.MaPhong == registration.MaPhongMongMuon) &&
+            ViewBag.AvailableBeds = await QuanLyKTX.Services.BedAllocation.AvailableBeds(_context).Include(x => x.Phong).ThenInclude(x => x!.Building)
+                .Where(x => (registration.MaPhongMongMuon == null || x.MaPhong == registration.MaPhongMongMuon) &&
                     x.Phong!.Building!.AllowedGender == registration.Gender).ToListAsync();
             ViewBag.Periods = await _context.RegistrationPeriods.Where(x => x.Purpose == "Residence" &&
                 x.ResidenceEnd >= DateOnly.FromDateTime(DateTime.Today)).ToListAsync();
@@ -100,8 +100,6 @@ namespace QuanLyKTX.Areas.Admin.Controllers
                         (x.Status == "Đang ở" || x.Status == "Active" || x.Status == "Chờ ký" || x.Status == "Chờ thanh toán")) >= room.MaxOccupancy)
                     return Conflict("Cần chọn giường hợp lệ, đúng phòng/giới tính và kỳ cư trú còn hiệu lực.");
                 var bed = await QuanLyKTX.Services.BedAllocation.Reserve(_context, room.Id, maGiuong);
-                if (period.ResidenceStart.Day != 1 || period.ResidenceEnd < new DateOnly(period.ResidenceStart.Year, period.ResidenceStart.Month, 1).AddMonths(1).AddDays(-1))
-                    return Conflict("Tháng đầu không đủ ngày; cần chốt cách tính phí trước khi duyệt và phát hành hóa đơn.");
                 if (bed == null) return Conflict("Giường đã được phân cho hồ sơ khác. Vui lòng chọn lại.");
 
                 var existedResident = await _context.ResidentProfiles
@@ -169,13 +167,14 @@ namespace QuanLyKTX.Areas.Admin.Controllers
                     ApartmentId = room.Id, MaGiuong = bed.MaGiuong, RoomRegistrationRequest = request,
                     StartDate = period.ResidenceStart, EndDate = period.ResidenceEnd, MonthlyPrice = room.RoomPrice };
                 _context.ResidenceContracts.Add(contract);
-                _context.Invoices.Add(new Invoice { InvoiceCode = $"HS-{registration.Id:D8}", ResidentProfile = resident,
-                    RoomRegistrationRequest = request, ResidenceContract = contract, InvoiceKind = "TienPhong",
-                    BillingPeriod = QuanLyKTX.Services.MonthlyBilling.Period(period.ResidenceStart), TotalAmount = room.RoomPrice,
-                    DueDate = DateTime.Now.AddDays(5), Status = room.RoomPrice == 0 ? "Paid" : "Unpaid",
-                    Description = $"Phí đăng ký nhận phòng {room.ApartmentCode}, giường {bed.SoGiuong}, tiền phòng tháng đầu.",
-                    ChiTietHoaDons = [new ChiTietHoaDon { TenKhoanThu = "Tiền phòng tháng đầu", SoLuong = 1, DonGia = room.RoomPrice, ThanhTien = room.RoomPrice }] });
-                if (room.RoomPrice == 0) resident.Status = "Chờ ký";
+                var invoice = QuanLyKTX.Services.MonthlyBilling.Create(contract, period.ResidenceStart);
+                invoice.InvoiceCode = contract.ContractNumber;
+                invoice.ResidentProfile = resident;
+                invoice.RoomRegistrationRequest = request;
+                invoice.DueDate = DateTime.Now.AddDays(5);
+                invoice.Description += $" Phòng {room.ApartmentCode}, giường {bed.SoGiuong}.";
+                _context.Invoices.Add(invoice);
+                if (invoice.TotalAmount == 0) resident.Status = "Chờ ký";
                 _context.Notifications.Add(new Notification { RecipientResident = resident, Title = "Hồ sơ lưu trú đã được duyệt",
                     Content = $"Đã phân phòng {room.ApartmentCode}, giường {bed.SoGiuong}. Vui lòng xem hóa đơn tháng đầu và thông tin hợp đồng." });
 

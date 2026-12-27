@@ -13,6 +13,9 @@ appsettings.Development.json
 # Local credentials and runtime data
 appsettings.Local.json
 appsettings.Ai.json
+appsettings.SePay.json
+.sepay-live/
+__pycache__/
 .env
 .env.*
 !.env.example

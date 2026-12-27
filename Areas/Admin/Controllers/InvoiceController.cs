@@ -23,8 +23,6 @@ namespace QuanLyKTX.Areas.Admin.Controllers
             var query = _context.Invoices
                 .Include(x => x.ResidentProfile)
                     .ThenInclude(r => r!.User)
-                .Include(x => x.ServiceBooking)
-                    .ThenInclude(b => b!.Service)
                 .AsQueryable();
 
             if (!string.IsNullOrWhiteSpace(keyword))
@@ -58,7 +56,7 @@ namespace QuanLyKTX.Areas.Admin.Controllers
 
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> Create(Invoice model, int? serviceId, int quantity = 1, decimal? unitPrice = null, string? serviceNote = null)
+        public async Task<IActionResult> Create(Invoice model)
         {
             model.RoomRegistrationRequestId = null;
             model.UtilityReadingId = null;
@@ -77,7 +75,6 @@ namespace QuanLyKTX.Areas.Admin.Controllers
                 model.Status = "Unpaid";
             }
 
-            if (quantity <= 0) quantity = 1;
 
             // Xóa lỗi validation cũ do các giá trị được hệ thống tự sinh/tự tính lại.
             ModelState.Remove(nameof(model.InvoiceCode));
@@ -94,58 +91,28 @@ namespace QuanLyKTX.Areas.Admin.Controllers
                 ModelState.AddModelError(nameof(model.ResidentProfileId), "Vui lòng tìm và chọn sinh viên nhận hóa đơn.");
             }
 
-            Service? service = null;
-            if (serviceId.HasValue && serviceId.Value > 0)
-            {
-                service = await _context.Services.FirstOrDefaultAsync(s => s.Id == serviceId.Value);
-            }
-
-            if (service != null)
-            {
-                var price = unitPrice.HasValue && unitPrice.Value > 0 ? unitPrice.Value : service.Price;
-                model.TotalAmount = price * quantity;
-
-                var description = $"Hóa đơn dịch vụ: {service.Name} - SL {quantity} x {price:N0} đ";
-                if (!string.IsNullOrWhiteSpace(serviceNote))
-                {
-                    description += $". Ghi chú: {serviceNote.Trim()}";
-                }
-
-                model.Description = description;
-                model.ServiceBookingId = null; // Hóa đơn do admin lập trực tiếp, không bắt buộc liên kết booking.
-            }
-            else
-            {
-                if (model.TotalAmount <= 0)
-                {
-                    ModelState.AddModelError(nameof(model.TotalAmount), "Vui lòng nhập tổng tiền hoặc chọn dịch vụ cần lập hóa đơn.");
-                }
-
-                if (string.IsNullOrWhiteSpace(model.Description))
-                {
-                    model.Description = "Hóa đơn dịch vụ ký túc xá";
-                }
-            }
+            if (model.TotalAmount <= 0 || model.TotalAmount > 9999999999999999.99m ||
+                decimal.Round(model.TotalAmount, 2) != model.TotalAmount)
+                ModelState.AddModelError(nameof(model.TotalAmount), "Vui lòng nhập số tiền hợp lệ.");
 
             model.CreatedAt = DateTime.Now;
-            model.InvoiceKind = service == null ? "Khac" : "DichVu";
-            model.ChiTietHoaDons = [new ChiTietHoaDon { MaDichVu = service?.Id,
-                TenKhoanThu = service?.Name ?? "Khoản thu khác", SoLuong = service == null ? 1 : quantity,
-                DonGia = service == null ? model.TotalAmount : model.TotalAmount / quantity, ThanhTien = model.TotalAmount }];
+            model.Status = "Unpaid";
+            model.InvoiceKind = "Khac";
+            model.ResidenceContractId = null;
+            model.BillingPeriod = null;
+            model.Description = string.IsNullOrWhiteSpace(model.Description) ? "Khoản thu khác" : model.Description.Trim();
+            model.ChiTietHoaDons = [new ChiTietHoaDon { TenKhoanThu = "Khoản thu khác", SoLuong = 1,
+                DonGia = model.TotalAmount, ThanhTien = model.TotalAmount }];
 
             if (ModelState.IsValid)
             {
                 _context.Invoices.Add(model);
                 await _context.SaveChangesAsync();
-                TempData["Success"] = "Phát hành hóa đơn dịch vụ cho sinh viên thành công!";
+                TempData["Success"] = "Phát hành hóa đơn cho sinh viên thành công!";
                 return RedirectToAction(nameof(Index));
             }
 
-            PopulateCreateViewData(serviceId);
-            ViewBag.SelectedServiceId = serviceId;
-            ViewBag.Quantity = quantity;
-            ViewBag.UnitPrice = unitPrice;
-            ViewBag.ServiceNote = serviceNote;
+            PopulateCreateViewData();
             return View(model);
         }
 
@@ -209,8 +176,6 @@ namespace QuanLyKTX.Areas.Admin.Controllers
                     .ThenInclude(r => r!.User)
                 .Include(x => x.ResidentProfile)
                     .ThenInclude(r => r!.Apartment)
-                .Include(x => x.ServiceBooking)
-                    .ThenInclude(b => b!.Service)
                 .FirstOrDefault(x => x.Id == id);
 
             if (data == null) return NotFound();
@@ -224,7 +189,6 @@ namespace QuanLyKTX.Areas.Admin.Controllers
             if (invoice == null) return NotFound();
 
             ViewBag.Residents = new SelectList(_context.ResidentProfiles.ToList(), "Id", "FullName", invoice.ResidentProfileId);
-            ViewBag.Bookings = new SelectList(_context.ServiceBookings.ToList(), "Id", "Id", invoice.ServiceBookingId);
 
             return View(invoice);
         }
@@ -234,6 +198,11 @@ namespace QuanLyKTX.Areas.Admin.Controllers
         public async Task<IActionResult> Edit(int id, Invoice model)
         {
             if (id != model.Id) return NotFound();
+            await using var transaction = await _context.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable);
+            await QuanLyKTX.Services.PaymentRules.Lock(_context, $"KTX:Invoice:{id}");
+            if (model.Status != "Unpaid" || await _context.Payments.AnyAsync(x => x.InvoiceId == id) ||
+                await _context.Invoices.AnyAsync(x => x.Id == id && x.Status != "Unpaid"))
+                return Conflict("Không sửa trực tiếp trạng thái hoặc số tiền hóa đơn đã mở phiên thanh toán. Hãy đối soát theo nghiệp vụ.");
             if (await _context.Invoices.AnyAsync(x => x.Id == id && (x.RoomRegistrationRequestId != null || x.UtilityReadingId != null || x.ResidenceContractId != null || x.ChiTietHoaDons.Any())))
                 return Conflict("Hóa đơn này được quản lý theo nghiệp vụ phát hành và thanh toán.");
 
@@ -241,21 +210,9 @@ namespace QuanLyKTX.Areas.Admin.Controllers
             {
                 try
                 {
-                    if (model.ServiceBookingId.HasValue)
-                    {
-                        var booking = await _context.ServiceBookings
-                            .Include(x => x.Service)
-                            .FirstOrDefaultAsync(x => x.Id == model.ServiceBookingId.Value);
-
-                        if (booking != null)
-                        {
-                            model.TotalAmount = booking.Service?.Price ?? 0;
-                            model.ResidentProfileId = booking.ResidentProfileId;
-                        }
-                    }
-
                     _context.Update(model);
                     await _context.SaveChangesAsync();
+                    await transaction.CommitAsync();
 
                     TempData["Success"] = "Cập nhật hóa đơn thành công!";
                     return RedirectToAction(nameof(Index));
@@ -268,7 +225,6 @@ namespace QuanLyKTX.Areas.Admin.Controllers
             }
 
             ViewBag.Residents = new SelectList(_context.ResidentProfiles.ToList(), "Id", "FullName", model.ResidentProfileId);
-            ViewBag.Bookings = new SelectList(_context.ServiceBookings.ToList(), "Id", "Id", model.ServiceBookingId);
             return View(model);
         }
 
@@ -312,8 +268,10 @@ namespace QuanLyKTX.Areas.Admin.Controllers
         {
             if (reference?.Length > 100) return BadRequest("Mã đối soát tối đa 100 ký tự.");
             await using var transaction = await _context.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable);
+            await QuanLyKTX.Services.PaymentRules.Lock(_context, $"KTX:Invoice:{id}");
             var invoice = await _context.Invoices.Include(x => x.ResidentProfile).SingleOrDefaultAsync(x => x.Id == id && x.Status == "Unpaid");
-            if (invoice == null) return Conflict("Hóa đơn đã thanh toán, đã hủy hoặc không tồn tại.");
+            if (invoice == null || invoice.TotalAmount <= 0 || await _context.Payments.AnyAsync(x => x.InvoiceId == id && x.Status == "Success"))
+                return Conflict("Hóa đơn đã thanh toán, đã hủy hoặc không tồn tại.");
             if (invoice.RoomRegistrationRequestId != null && invoice.DueDate <= DateTime.Now)
                 return Conflict("Đã hết hạn giữ chỗ; không ghi nhận nhận phòng qua hóa đơn này.");
             _context.Payments.Add(new Payment { InvoiceId = invoice.Id, Amount = invoice.TotalAmount,
@@ -321,8 +279,6 @@ namespace QuanLyKTX.Areas.Admin.Controllers
             invoice.Status = "Paid";
             if (invoice.RoomRegistrationRequestId != null && invoice.ResidentProfile?.Status == "Chờ thanh toán")
                 invoice.ResidentProfile.Status = "Chờ ký";
-            if (invoice.ServiceBookingId is int bookingId && await _context.ServiceBookings.FindAsync(bookingId) is { } booking)
-                booking.Status = "Active";
             await _context.SaveChangesAsync();
             await transaction.CommitAsync();
             return RedirectToAction(nameof(Details), new { id });
@@ -332,6 +288,7 @@ namespace QuanLyKTX.Areas.Admin.Controllers
         public async Task<IActionResult> CancelInvoice(int id)
         {
             await using var transaction = await _context.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable);
+            await QuanLyKTX.Services.PaymentRules.Lock(_context, $"KTX:Invoice:{id}");
             var invoice = await _context.Invoices.Include(x => x.ResidentProfile).ThenInclude(x => x!.Apartment)
                 .SingleOrDefaultAsync(x => x.Id == id && x.Status == "Unpaid");
             if (invoice == null || await _context.Payments.AnyAsync(x => x.InvoiceId == id && x.Status == "Success"))
@@ -364,15 +321,9 @@ namespace QuanLyKTX.Areas.Admin.Controllers
             return RedirectToAction(nameof(Details), new { id });
         }
 
-        private void PopulateCreateViewData(int? selectedServiceId = null)
+        private void PopulateCreateViewData()
         {
-            ViewBag.Services = _context.Services
-                .OrderBy(s => s.Name)
-                .ToList();
-
             ViewBag.Residents = new SelectList(_context.ResidentProfiles.OrderBy(r => r.FullName).ToList(), "Id", "FullName");
-            ViewBag.Bookings = new SelectList(_context.ServiceBookings.ToList(), "Id", "Id");
-            ViewBag.SelectedServiceId = selectedServiceId;
         }
     }
 }

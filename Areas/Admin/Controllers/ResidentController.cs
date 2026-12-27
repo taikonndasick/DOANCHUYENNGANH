@@ -142,17 +142,7 @@ namespace QuanLyKTX.Areas.Admin.Controllers
 
             LoadApartmentSelectList(data.ApartmentId);
 
-            var otherLinkedUserIds = _context.ResidentProfiles
-                .Where(r => r.UserId != null && r.Id != id)
-                .Select(r => r.UserId)
-                .ToList();
-
-            var availableUsers = _context.Users
-                .Where(u => !otherLinkedUserIds.Contains(u.Id))
-                .Select(u => new { Value = u.Id, Text = u.Username })
-                .ToList();
-
-            ViewBag.UserId = new SelectList(availableUsers, "Value", "Text", data.UserId);
+            LoadUserSelectList(id, data.UserId);
             return View(data);
         }
 
@@ -178,6 +168,11 @@ namespace QuanLyKTX.Areas.Admin.Controllers
                         (x.Status == "Draft" || x.Status == "Active")))
                     ModelState.AddModelError(nameof(model.ApartmentId), "Thay đổi cư trú phải thực hiện qua quy trình hợp đồng hoặc chuyển/trả phòng.");
 
+                if (model.UserId != previous.UserId && model.UserId != null &&
+                    (!StudentAccounts().Any(x => x.Id == model.UserId) ||
+                     _context.ResidentProfiles.Any(x => x.Id != model.Id && x.UserId == model.UserId)))
+                    ModelState.AddModelError(nameof(model.UserId), "Chọn tài khoản sinh viên chưa liên kết hồ sơ.");
+
                 ValidateResidentProfile(model, model.Id);
 
                 if (ModelState.IsValid)
@@ -202,8 +197,6 @@ namespace QuanLyKTX.Areas.Admin.Controllers
         {
             var data = _context.ResidentProfiles
                 .Include(r => r.Apartment).ThenInclude(a => a!.Building)
-                .Include(r => r.Vehicles)
-                .Include(r => r.ResidentCards)
                 .FirstOrDefault(r => r.Id == id);
             if (data == null) return NotFound();
 
@@ -231,6 +224,13 @@ namespace QuanLyKTX.Areas.Admin.Controllers
             ViewBag.Buildings = new SelectList(buildings, "Id", "Name", selectedBuildingId);
         }
 
+        private IQueryable<Microsoft.AspNetCore.Identity.IdentityUser> StudentAccounts() =>
+            from user in _context.Users
+            join userRole in _context.UserRoles on user.Id equals userRole.UserId
+            join role in _context.Roles on userRole.RoleId equals role.Id
+            where role.NormalizedName == "USER"
+            select user;
+
         private void LoadUserSelectList(int id, string? selectedUserId)
         {
             var otherLinkedUserIds = _context.ResidentProfiles
@@ -238,9 +238,11 @@ namespace QuanLyKTX.Areas.Admin.Controllers
                 .Select(r => r.UserId)
                 .ToList();
 
+            var studentAccounts = StudentAccounts();
             var availableUsers = _context.Users
-                .Where(u => !otherLinkedUserIds.Contains(u.Id))
-                .Select(u => new { Value = u.Id, Text = u.Username })
+                .Where(u => u.Id == selectedUserId || (!otherLinkedUserIds.Contains(u.Id) && studentAccounts.Any(a => a.Id == u.Id)))
+                .OrderBy(u => u.UserName)
+                .Select(u => new { Value = u.Id, Text = u.UserName })
                 .ToList();
 
             ViewBag.UserId = new SelectList(availableUsers, "Value", "Text", selectedUserId);

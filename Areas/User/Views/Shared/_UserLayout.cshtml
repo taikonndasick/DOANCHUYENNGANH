@@ -33,6 +33,7 @@
         .badge{font-weight:700;}
     </style>
     <link rel="stylesheet" href="~/css/portal.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/portal-refinement.css" asp-append-version="true" />
 </head>
 <body class="ktx-ui ktx-student">
 <a class="skip-content" href="#portal-main">Đến nội dung chính</a>
@@ -69,16 +70,6 @@
                         <li><a class="dropdown-item" asp-area="" asp-controller="Absence" asp-action="Index">Ra vào và tạm vắng</a></li>
                         <li><a class="dropdown-item" asp-area="User" asp-controller="Request" asp-action="Checkout">Yêu cầu trả phòng</a></li>
                         <li><a class="dropdown-item" asp-area="" asp-controller="DisciplineExplanation" asp-action="Index">Kỷ luật và giải trình</a></li>
-                    </ul>
-                </li>
-                <li class="nav-item dropdown">
-                    <a class="nav-link dropdown-toggle @(new[]{"Vehicle","Medical","Service","Survey","HealthInsurance"}.Contains(controller) ? "active" : "")" href="#" data-bs-toggle="dropdown" aria-expanded="false">Tiện ích</a>
-                    <ul class="dropdown-menu">
-                        <li><a class="dropdown-item" asp-area="User" asp-controller="Vehicle" asp-action="Index">Đăng ký biển số xe</a></li>
-                        <li><a class="dropdown-item" asp-area="User" asp-controller="Medical" asp-action="Index">Đăng ký khám chữa bệnh</a></li>
-                        <li><a class="dropdown-item" asp-area="User" asp-controller="HealthInsurance" asp-action="Index">Khai báo bảo hiểm y tế</a></li>
-                        <li><a class="dropdown-item" asp-area="User" asp-controller="Service" asp-action="Index">Dịch vụ KTX</a></li>
-                        <li><a class="dropdown-item" asp-area="User" asp-controller="Survey" asp-action="Index">Khảo sát</a></li>
                     </ul>
                 </li>
                 <li class="nav-item"><a class="nav-link @active("Notification")" asp-area="User" asp-controller="Notification" asp-action="Index">Thông báo</a></li>

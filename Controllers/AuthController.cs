@@ -90,9 +90,8 @@ namespace QuanLyKTX.Controllers
             var now = DateTime.Now;
             if (!await _context.RegistrationPeriods.AnyAsync(x => x.Id == model.MaDotDangKy && x.Purpose == "Residence" && x.OpensAt <= now && x.ClosesAt >= now))
                 ModelState.AddModelError(nameof(model.MaDotDangKy), "Đợt đăng ký đã đóng hoặc không tồn tại.");
-            if (!await _context.Apartments.AnyAsync(x => x.Id == model.MaPhongMongMuon && x.Building!.AllowedGender == model.Gender &&
-                x.Status != "Bảo trì" && x.Status != "Ngưng sử dụng" && x.CurrentOccupancy < x.MaxOccupancy &&
-                _context.Giuongs.Any(b => b.MaPhong == x.Id && b.TrangThai == "Trong")))
+            if (!await QuanLyKTX.Services.BedAllocation.RoomsForAdmission(_context)
+                .AnyAsync(x => x.Id == model.MaPhongMongMuon && x.Building!.AllowedGender == model.Gender))
                 ModelState.AddModelError(nameof(model.MaPhongMongMuon), "Phòng không phù hợp giới tính hoặc không còn giường trống.");
             if (!ModelState.IsValid) return View(model);
 
@@ -256,9 +255,7 @@ namespace QuanLyKTX.Controllers
             var now = DateTime.Now;
             ViewBag.RegistrationPeriods = await _context.RegistrationPeriods.Where(x => x.Purpose == "Residence" && x.OpensAt <= now && x.ClosesAt >= now)
                 .OrderBy(x => x.ResidenceStart).ToListAsync();
-            ViewBag.RegistrationRooms = await _context.Apartments.Include(x => x.Building).Where(x =>
-                x.Status != "Bảo trì" && x.Status != "Ngưng sử dụng" && x.CurrentOccupancy < x.MaxOccupancy &&
-                _context.Giuongs.Any(b => b.MaPhong == x.Id && b.TrangThai == "Trong"))
+            ViewBag.RegistrationRooms = await QuanLyKTX.Services.BedAllocation.RoomsForAdmission(_context).Include(x => x.Building)
                 .OrderBy(x => x.ApartmentCode).ToListAsync();
         }
 

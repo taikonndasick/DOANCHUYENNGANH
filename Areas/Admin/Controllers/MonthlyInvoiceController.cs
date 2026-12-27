@@ -23,17 +23,27 @@ public class MonthlyInvoiceController(ApplicationDbContext db) : Controller
         await using var transaction = await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable);
         var contracts = await db.ResidenceContracts.Where(x => x.Status == "Active" && x.StartDate <= end && x.EndDate >= period &&
             (buildingId == null || x.Apartment!.BuildingId == buildingId)).ToListAsync();
-        var issued = 0; var legacy = 0; var partial = 0;
+        var issued = 0;
+        var legacy = 0;
+        var pendingCheckout = 0;
+        var checkoutRequests = db.StudentRequestForms.Where(x => x.FormType == "Trả phòng" &&
+            (x.Status == "Chờ duyệt" || x.Status == "Pending"));
+        var handoverContracts = (await db.RoomHandovers.Where(x => x.Kind == "CheckOut" && x.ConfirmedAt != null &&
+                x.ResidenceHistory!.MovedOutAt == null && checkoutRequests.Any(f =>
+                    f.ResidentProfileId == x.ResidenceHistory.ResidenceContract!.ResidentProfileId))
+            .Select(x => x.ResidenceHistory!.ResidenceContractId).Distinct().ToListAsync()).ToHashSet();
         foreach (var contract in contracts)
         {
-            if (MonthlyBilling.HasPartialMonth(contract, period)) { partial++; continue; }
-            // A pre-upgrade invoice may cover an entire term. Never bill over it
-            // automatically; its actual coverage must be reconciled first.
-            if (await db.Invoices.AnyAsync(x => x.Status != "Cancelled" && x.BillingPeriod == null &&
-                (x.ResidenceContractId == contract.Id || (contract.RoomRegistrationRequestId != null && x.RoomRegistrationRequestId == contract.RoomRegistrationRequestId) ||
-                    (x.ResidentProfileId == contract.ResidentProfileId && x.Description != null &&
-                        (x.Description.Contains("Tiền phòng") || x.Description.Contains("Phí đăng ký nhận phòng"))))))
-            { legacy++; continue; }
+            if (handoverContracts.Contains(contract.Id))
+            {
+                pendingCheckout++;
+                continue;
+            }
+            if (await MonthlyBilling.LegacyRentInvoices(db.Invoices, contract).AnyAsync())
+            {
+                legacy++;
+                continue;
+            }
             if (await db.Invoices.AnyAsync(x => x.ResidenceContractId == contract.Id && x.BillingPeriod == period &&
                 x.InvoiceKind == "TienPhong" && x.Status != "Cancelled")) continue;
             var invoice = MonthlyBilling.Create(contract, period);
@@ -44,7 +54,7 @@ public class MonthlyInvoiceController(ApplicationDbContext db) : Controller
         }
         await db.SaveChangesAsync();
         await transaction.CommitAsync();
-        TempData["Result"] = $"Đã phát hành {issued} hóa đơn. Có {legacy} hợp đồng có hóa đơn trọn kỳ cũ cần đối soát; {partial} tháng không đủ ngày chờ chốt cách tính, chưa thu thêm.";
+        TempData["Result"] = $"Đã phát hành {issued} hóa đơn. Có {legacy} hợp đồng có hóa đơn trọn kỳ cũ cần đối soát và {pendingCheckout} hợp đồng có biên bản trả phòng xử lý tại đơn trả phòng.";
         return RedirectToAction(nameof(Index));
     }
 }

@@ -31,9 +31,13 @@ public class UtilityController(ApplicationDbContext db) : Controller
     {
         ViewBag.Threshold = await db.UtilityAlertPolicies.Where(x => x.Id == 1)
             .Select(x => x.IncreasePercent).SingleAsync();
-        return View(await db.UtilityAlerts.OrderByDescending(x => x.Id)
-            .Select(x => new AlertRow(x.UtilityReading!.Apartment!.ApartmentCode, x.UtilityReading.Period,
-                x.Utility, x.PreviousUsage, x.CurrentUsage, x.ThresholdPercent)).ToListAsync());
+        return View(await (from alert in db.CanhBaoThongMinhs.AsNoTracking()
+            join reading in db.UtilityReadings on alert.MaDoiTuong equals reading.Id
+            where alert.LoaiDoiTuong == "ChiSoDienNuoc" && alert.HienThiDienNuoc &&
+                alert.ChiSoKyTruoc != null && alert.ChiSoKyNay != null && alert.NguongTangPhanTram != null
+            orderby alert.NgayPhatHien descending, alert.MaCanhBao descending
+            select new AlertRow(reading.Apartment!.ApartmentCode, reading.Period, alert.LoaiCanhBao,
+                alert.ChiSoKyTruoc!.Value, alert.ChiSoKyNay!.Value, alert.NguongTangPhanTram!.Value)).ToListAsync());
     }
 
     [HttpPost]
@@ -123,8 +127,7 @@ public class UtilityController(ApplicationDbContext db) : Controller
             UtilityReadingId = id, ResidentProfileId = reading.ProposedLeaderId.Value, InvoiceKind = "DienNuoc",
             BillingPeriod = reading.Period, TotalAmount = total, Status = total == 0 ? "Paid" : "Unpaid", DueDate = DateTime.Now.AddDays(15),
             Description = $"Điện nước phòng {reading.Apartment!.ApartmentCode}, kỳ {reading.Period:MM/yyyy}",
-            ChiTietHoaDons = reading.Lines.Select(x => new ChiTietHoaDon { MaChiSo = id, TenKhoanThu = x.Utility,
-                SoLuong = x.Quantity, DonGia = x.UnitPrice, ThanhTien = x.Amount }).ToList() });
+            ChiTietHoaDons = reading.Lines.ToList() });
         db.Notifications.Add(new Notification { RecipientResidentId = reading.ProposedLeaderId.Value,
             Title = "Hóa đơn điện nước mới", Content = $"Phòng {reading.Apartment!.ApartmentCode}, kỳ {reading.Period:MM/yyyy}: {total:N0} đồng." });
         await db.SaveChangesAsync();
@@ -211,9 +214,9 @@ public class UtilityController(ApplicationDbContext db) : Controller
                         bands.Where(x => x.Utility == "Water"))).ToList()
             };
             if (input.WasteFee > 0)
-                reading.Lines.Add(new UtilityInvoiceLine
+                reading.Lines.Add(new ChiTietHoaDon
                 {
-                    Utility = "Waste", Tier = 1, Quantity = 1, UnitPrice = input.WasteFee, Amount = input.WasteFee
+                    TenKhoanThu = "Waste", Tier = 1, SoLuong = 1, DonGia = input.WasteFee, ThanhTien = input.WasteFee
                 });
 
             var total = reading.Lines.Sum(x => x.Amount);
@@ -225,11 +228,12 @@ public class UtilityController(ApplicationDbContext db) : Controller
 
             var threshold = await db.UtilityAlertPolicies.Where(x => x.Id == 1)
                 .Select(x => x.IncreasePercent).SingleAsync();
+            var alerts = new List<UtilityAlertValues>();
             if (previous != null && threshold is decimal alertThreshold)
             {
-                AddAlert(reading, "Electricity", previous.NewElectricity - previous.OldElectricity,
+                AddAlert(alerts, "Electricity", previous.NewElectricity - previous.OldElectricity,
                     input.NewElectricity - input.OldElectricity, alertThreshold);
-                AddAlert(reading, "Water", previous.NewWater - previous.OldWater,
+                AddAlert(alerts, "Water", previous.NewWater - previous.OldWater,
                     input.NewWater - input.OldWater, alertThreshold);
             }
 
@@ -238,32 +242,33 @@ public class UtilityController(ApplicationDbContext db) : Controller
             else
             {
                 db.RemoveRange(editing.Lines);
-                await db.UtilityAlerts.Where(x => x.UtilityReadingId == editing.Id).ExecuteDeleteAsync();
                 editing.OldElectricity = reading.OldElectricity; editing.NewElectricity = reading.NewElectricity;
                 editing.OldWater = reading.OldWater; editing.NewWater = reading.NewWater;
                 editing.ElectricityPhoto = reading.ElectricityPhoto; editing.WaterPhoto = reading.WaterPhoto;
                 editing.ProposedLeaderId = reading.ProposedLeaderId;
-                editing.Lines = reading.Lines; editing.Alerts = reading.Alerts;
+                editing.Lines = reading.Lines;
                 reading = editing;
                 await db.CanhBaoThongMinhs.Where(x => x.LoaiDoiTuong == "ChiSoDienNuoc" && x.MaDoiTuong == reading.Id)
-                    .ExecuteUpdateAsync(s => s.SetProperty(x => x.TrangThai, "DaXuLy"));
+                    .ExecuteUpdateAsync(s => s.SetProperty(x => x.TrangThai, "DaXuLy")
+                        .SetProperty(x => x.HienThiDienNuoc, false));
             }
             await db.SaveChangesAsync();
-            foreach (var alert in reading.Alerts)
+            foreach (var alert in alerts)
             {
                 var existingAlert = await db.CanhBaoThongMinhs.SingleOrDefaultAsync(x => x.LoaiCanhBao == alert.Utility &&
                     x.LoaiDoiTuong == "ChiSoDienNuoc" && x.MaDoiTuong == reading.Id);
-                if (existingAlert != null)
-                {
-                    existingAlert.NoiDung = $"Phòng {apartment.ApartmentCode}, kỳ {period:MM/yyyy}: {alert.PreviousUsage} → {alert.CurrentUsage}.";
-                    existingAlert.TrangThai = "ChuaXuLy";
-                    continue;
-                }
-                db.CanhBaoThongMinhs.Add(new CanhBaoThongMinh {
+                var record = existingAlert ?? new CanhBaoThongMinh {
                     LoaiCanhBao = alert.Utility, LoaiDoiTuong = "ChiSoDienNuoc", MaDoiTuong = reading.Id,
                     TieuDe = $"Tiêu thụ {alert.Utility} tăng bất thường",
-                    NoiDung = $"Phòng {apartment.ApartmentCode}, kỳ {period:MM/yyyy}: {alert.PreviousUsage} → {alert.CurrentUsage}.",
-                    DeXuatXuLy = "Kiểm tra đồng hồ, thiết bị và khả năng rò rỉ; phân công kỹ thuật xác minh." });
+                    DeXuatXuLy = "Kiểm tra đồng hồ, thiết bị và khả năng rò rỉ; phân công kỹ thuật xác minh." };
+                record.NoiDung = $"Phòng {apartment.ApartmentCode}, kỳ {period:MM/yyyy}: {alert.PreviousUsage} → {alert.CurrentUsage}.";
+                record.TrangThai = "ChuaXuLy";
+                record.NgayPhatHien = DateTime.Now;
+                record.ChiSoKyTruoc = alert.PreviousUsage;
+                record.ChiSoKyNay = alert.CurrentUsage;
+                record.NguongTangPhanTram = alert.ThresholdPercent;
+                record.HienThiDienNuoc = true;
+                if (existingAlert == null) db.CanhBaoThongMinhs.Add(record);
             }
             await db.SaveChangesAsync();
             await transaction.CommitAsync();
@@ -302,13 +307,12 @@ public class UtilityController(ApplicationDbContext db) : Controller
     private IQueryable<ResidentProfile> CurrentResidents(int roomId) => db.ResidentProfiles.Where(x =>
         x.ApartmentId == roomId && (x.Status == "Đang ở" || x.Status == "Active"));
 
-    private static void AddAlert(UtilityReading reading, string utility, decimal baseline, decimal current, decimal threshold)
+    private sealed record UtilityAlertValues(string Utility, decimal PreviousUsage, decimal CurrentUsage, decimal ThresholdPercent);
+
+    private static void AddAlert(List<UtilityAlertValues> alerts, string utility, decimal baseline, decimal current, decimal threshold)
     {
         if (baseline <= 0 || current < baseline * (1 + threshold / 100)) return;
-        reading.Alerts.Add(new UtilityAlert
-        {
-            Utility = utility, PreviousUsage = baseline, CurrentUsage = current, ThresholdPercent = threshold
-        });
+        alerts.Add(new UtilityAlertValues(utility, baseline, current, threshold));
     }
 
     private static async Task<byte[]?> ReadPhoto(IFormFile? photo)
