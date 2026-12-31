@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using QuanLyKTX.Data;
 using QuanLyKTX.Models;
+using QuanLyKTX.Services;
 using System.Data;
 
 namespace QuanLyKTX.Areas.Admin.Controllers
@@ -95,10 +96,11 @@ namespace QuanLyKTX.Areas.Admin.Controllers
                 var room = selectedBed?.Phong;
                 if (period == null || period.ResidenceEnd <= DateOnly.FromDateTime(DateTime.Today) || period.ResidenceEnd <= period.ResidenceStart ||
                     room == null || room.Building?.AllowedGender != registration.Gender || room.Status is "Bảo trì" or "Ngưng sử dụng" ||
-                    (registration.MaPhongMongMuon != null && room.Id != registration.MaPhongMongMuon) || room.RoomPrice < 0 ||
-                    await _context.ResidentProfiles.CountAsync(x => x.ApartmentId == room.Id &&
-                        (x.Status == "Đang ở" || x.Status == "Active" || x.Status == "Chờ ký" || x.Status == "Chờ thanh toán")) >= room.MaxOccupancy)
+                    (registration.MaPhongMongMuon != null && room.Id != registration.MaPhongMongMuon) || room.RoomPrice < 0)
                     return Conflict("Cần chọn giường hợp lệ, đúng phòng/giới tính và kỳ cư trú còn hiệu lực.");
+                if (await _context.ResidentProfiles.CountAsync(x => x.ApartmentId == room.Id &&
+                    (x.Status == "Đang ở" || x.Status == "Active" || x.Status == "Chờ ký" || x.Status == "Chờ thanh toán")) >= room.MaxOccupancy)
+                    return Conflict("Phòng không còn chỗ trống. Vui lòng tải lại để kiểm tra.");
                 var bed = await QuanLyKTX.Services.BedAllocation.Reserve(_context, room.Id, maGiuong);
                 if (bed == null) return Conflict("Giường đã được phân cho hồ sơ khác. Vui lòng chọn lại.");
 
@@ -189,7 +191,7 @@ namespace QuanLyKTX.Areas.Admin.Controllers
                 TempData["SuccessMessage"] = "Đã duyệt hồ sơ, kích hoạt tài khoản, phân giường và tạo hợp đồng/hóa đơn tháng đầu.";
                 return RedirectToAction(nameof(Index));
             }
-            catch
+            catch (Exception exception) when (!WorkflowConflictFilter.IsConflict(exception))
             {
                 await transaction.RollbackAsync();
                 TempData["ErrorMessage"] = "Có lỗi xảy ra khi duyệt hồ sơ. Vui lòng kiểm tra lại dữ liệu.";

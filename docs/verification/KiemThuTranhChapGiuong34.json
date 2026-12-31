@@ -1,0 +1,246 @@
+{
+  "recordedAt": "2026-12-28T08:13:24.332277+07:00",
+  "database": "QuanLyKTX_SePayTest_BedRace34",
+  "runs": [
+    {
+      "case": "TCĐT-01",
+      "room": "RC-ce69c5c1",
+      "bedId": 23,
+      "applicationsSent": [
+        14,
+        15
+      ],
+      "occupancyBefore": "1/2",
+      "occupancyAfter": "2/2",
+      "bedStatusAfter": "GiuCho",
+      "linkedContracts": 1,
+      "unpaidInvoices": 1,
+      "registrationForms": 1,
+      "winner": "bedrace-0da34f33",
+      "approvedApplication": 15,
+      "pendingApplication": 14,
+      "httpStatus": [
+        409,
+        200
+      ],
+      "loserMessage": "Dữ liệu vừa được xử lý bởi thao tác khác. Vui lòng tải lại và kiểm tra trạng thái.",
+      "requestOverlapMs": 4169.98
+    },
+    {
+      "case": "TCĐT-01",
+      "room": "RC-b62c72ff",
+      "bedId": 25,
+      "applicationsSent": [
+        16,
+        17
+      ],
+      "occupancyBefore": "1/2",
+      "occupancyAfter": "2/2",
+      "bedStatusAfter": "GiuCho",
+      "linkedContracts": 1,
+      "unpaidInvoices": 1,
+      "registrationForms": 1,
+      "winner": "admin",
+      "approvedApplication": 16,
+      "pendingApplication": 17,
+      "httpStatus": [
+        200,
+        409
+      ],
+      "loserMessage": "Dữ liệu vừa được xử lý bởi thao tác khác. Vui lòng tải lại và kiểm tra trạng thái.",
+      "requestOverlapMs": 3477.16
+    },
+    {
+      "case": "TCĐT-01",
+      "room": "RC-1ddda1c8",
+      "bedId": 27,
+      "applicationsSent": [
+        18,
+        19
+      ],
+      "occupancyBefore": "1/2",
+      "occupancyAfter": "2/2",
+      "bedStatusAfter": "GiuCho",
+      "linkedContracts": 1,
+      "unpaidInvoices": 1,
+      "registrationForms": 1,
+      "winner": "admin",
+      "approvedApplication": 18,
+      "pendingApplication": 19,
+      "httpStatus": [
+        200,
+        409
+      ],
+      "loserMessage": "Dữ liệu vừa được xử lý bởi thao tác khác. Vui lòng tải lại và kiểm tra trạng thái.",
+      "requestOverlapMs": 1329.43
+    },
+    {
+      "case": "TCĐT-01",
+      "room": "RC-2ea74233",
+      "bedId": 29,
+      "applicationsSent": [
+        20,
+        21
+      ],
+      "occupancyBefore": "1/2",
+      "occupancyAfter": "2/2",
+      "bedStatusAfter": "GiuCho",
+      "linkedContracts": 1,
+      "unpaidInvoices": 1,
+      "registrationForms": 1,
+      "winner": "admin",
+      "approvedApplication": 20,
+      "pendingApplication": 21,
+      "httpStatus": [
+        200,
+        409
+      ],
+      "loserMessage": "Dữ liệu vừa được xử lý bởi thao tác khác. Vui lòng tải lại và kiểm tra trạng thái.",
+      "requestOverlapMs": 782.02
+    },
+    {
+      "case": "TCĐT-01",
+      "room": "RC-fb7c1785",
+      "bedId": 31,
+      "applicationsSent": [
+        22,
+        23
+      ],
+      "occupancyBefore": "1/2",
+      "occupancyAfter": "2/2",
+      "bedStatusAfter": "GiuCho",
+      "linkedContracts": 1,
+      "unpaidInvoices": 1,
+      "registrationForms": 1,
+      "winner": "admin",
+      "approvedApplication": 22,
+      "pendingApplication": 23,
+      "httpStatus": [
+        200,
+        409
+      ],
+      "loserMessage": "Dữ liệu vừa được xử lý bởi thao tác khác. Vui lòng tải lại và kiểm tra trạng thái.",
+      "requestOverlapMs": 792.05
+    },
+    {
+      "case": "TCĐT-02",
+      "room": "RC-58d50eb3",
+      "bedId": 33,
+      "applicationsSent": [
+        24,
+        24
+      ],
+      "occupancyBefore": "1/2",
+      "occupancyAfter": "2/2",
+      "bedStatusAfter": "GiuCho",
+      "linkedContracts": 1,
+      "unpaidInvoices": 1,
+      "registrationForms": 1,
+      "winner": "admin",
+      "approvedApplication": 24,
+      "pendingApplication": 25,
+      "httpStatus": [
+        200,
+        409
+      ],
+      "loserMessage": "Dữ liệu vừa được xử lý bởi thao tác khác. Vui lòng tải lại và kiểm tra trạng thái.",
+      "requestOverlapMs": 833.15
+    },
+    {
+      "case": "TCĐT-02",
+      "room": "RC-d7ec7c40",
+      "bedId": 35,
+      "applicationsSent": [
+        26,
+        26
+      ],
+      "occupancyBefore": "1/2",
+      "occupancyAfter": "2/2",
+      "bedStatusAfter": "GiuCho",
+      "linkedContracts": 1,
+      "unpaidInvoices": 1,
+      "registrationForms": 1,
+      "winner": "admin",
+      "approvedApplication": 26,
+      "pendingApplication": 27,
+      "httpStatus": [
+        200,
+        409
+      ],
+      "loserMessage": "Dữ liệu vừa được xử lý bởi thao tác khác. Vui lòng tải lại và kiểm tra trạng thái.",
+      "requestOverlapMs": 194.4
+    },
+    {
+      "case": "TCĐT-02",
+      "room": "RC-b83d7429",
+      "bedId": 37,
+      "applicationsSent": [
+        28,
+        28
+      ],
+      "occupancyBefore": "1/2",
+      "occupancyAfter": "2/2",
+      "bedStatusAfter": "GiuCho",
+      "linkedContracts": 1,
+      "unpaidInvoices": 1,
+      "registrationForms": 1,
+      "winner": "bedrace-0da34f33",
+      "approvedApplication": 28,
+      "pendingApplication": 29,
+      "httpStatus": [
+        409,
+        200
+      ],
+      "loserMessage": "Dữ liệu vừa được xử lý bởi thao tác khác. Vui lòng tải lại và kiểm tra trạng thái.",
+      "requestOverlapMs": 398.91
+    },
+    {
+      "case": "TCĐT-02",
+      "room": "RC-f5865c14",
+      "bedId": 39,
+      "applicationsSent": [
+        30,
+        30
+      ],
+      "occupancyBefore": "1/2",
+      "occupancyAfter": "2/2",
+      "bedStatusAfter": "GiuCho",
+      "linkedContracts": 1,
+      "unpaidInvoices": 1,
+      "registrationForms": 1,
+      "winner": "admin",
+      "approvedApplication": 30,
+      "pendingApplication": 31,
+      "httpStatus": [
+        200,
+        409
+      ],
+      "loserMessage": "Dữ liệu vừa được xử lý bởi thao tác khác. Vui lòng tải lại và kiểm tra trạng thái.",
+      "requestOverlapMs": 180.54
+    },
+    {
+      "case": "TCĐT-02",
+      "room": "RC-b944c893",
+      "bedId": 41,
+      "applicationsSent": [
+        32,
+        32
+      ],
+      "occupancyBefore": "1/2",
+      "occupancyAfter": "2/2",
+      "bedStatusAfter": "GiuCho",
+      "linkedContracts": 1,
+      "unpaidInvoices": 1,
+      "registrationForms": 1,
+      "winner": "admin",
+      "approvedApplication": 32,
+      "pendingApplication": 33,
+      "httpStatus": [
+        200,
+        409
+      ],
+      "loserMessage": "Dữ liệu vừa được xử lý bởi thao tác khác. Vui lòng tải lại và kiểm tra trạng thái.",
+      "requestOverlapMs": 509.65
+    }
+  ]
+}
